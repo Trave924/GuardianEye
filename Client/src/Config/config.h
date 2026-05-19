@@ -1,0 +1,14 @@
+#pragma once
+#include "pch.h"
+
+namespace config {
+	extern int WINDOW_X, WINDOW_Y, WINDOW_W, WINDOW_H;
+	extern std::atomic<bool> isRunning;
+	extern bool mainWindowOpen;
+
+	extern std::set<std::wstring> appsSearching;
+	extern std::set<std::wstring> appsFound;
+	extern int fps;
+	extern bool captureScreen;
+	extern bool terminateApps;
+}
