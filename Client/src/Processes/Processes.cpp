@@ -53,7 +53,7 @@ void Processes::FindProcess()
 				{
 					std::lock_guard<std::mutex>lock(processMutex);
 					if (!appsFound.contains(app)) {
-						appsFound.insert({app, AppFound(app, process, pe32.th32ProcessID, Tick) });
+						appsFound.insert({app, AppFound(app, process, pe32.th32ProcessID, timer.Tick) });
 					}
 					else {
 						appsFound[app].isOpen = true;
@@ -116,17 +116,13 @@ void Processes::Start()
 
 void Processes::Update()
 {
-	auto nowTime = std::chrono::high_resolution_clock::now();
 	while (config::isRunning) {
-
-		Tick = std::chrono::duration_cast<std::chrono::milliseconds>(lastTime - nowTime).count() / 1000.f;
 
 		FindProcess();
 		if (config::terminateApps) {
 			TermenaiteProcess();
 		}
 
-		lastTime = std::chrono::high_resolution_clock::now();
 		std::this_thread::sleep_for(std::chrono::seconds(1));
 	}
 }

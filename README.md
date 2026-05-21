@@ -113,6 +113,7 @@ Additional protection mechanisms are planned to prevent unauthorized shutdown or
 * Node.js
 * Express.js
 * Socket.IO
+* FFmpeg
 
 ## Database
 
@@ -130,10 +131,11 @@ Additional protection mechanisms are planned to prevent unauthorized shutdown or
 * Process reading and monitoring
 * Process termination by name
 * Basic UI implementation
+* Backend real-time connection (Socket.IO)
+* Live streaming pipeline (Client → Server → FFmpeg → Frontend)
 
 ## In Progress
 
-* Backend connection
 * Authentication system
 * Server communication
 * Remote synchronization
@@ -146,6 +148,7 @@ Additional protection mechanisms are planned to prevent unauthorized shutdown or
 * Usage analytics
 * Website monitoring
 * Input activity monitoring
+* Anti crack system
 
 ---
 

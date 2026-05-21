@@ -1,6 +1,7 @@
 #pragma once
 #include <pch.h>
 #include <Config/config.h>
+#include <Time/timer.h>
 
 struct AppFound {
 	std::wstring name;
@@ -27,8 +28,7 @@ protected:
 	//std::map<std::wstring, HANDLE> appsFound;
 	std::map<std::wstring, AppFound> appsFound;
 
-	std::chrono::steady_clock::time_point lastTime;
-	float Tick;
+	Time timer;
 
 public:
 	Processes();

@@ -2,6 +2,8 @@
 #include "pch.h"
 #include <Config/config.h>
 #include <Processes/Processes.h>
+#include <Manager/manager.h>
+
 
 struct OutputInfo {
 	IDXGIOutput* output{ nullptr };
@@ -50,8 +52,12 @@ class Window : public Processes {
 
 	DXGI_SWAP_CHAIN_DESC sd;
 
+	uint8_t* data{ nullptr };
 	uint8_t* buffer{ nullptr };
+	D3D11_MAPPED_SUBRESOURCE mapped;
 	D3D11_TEXTURE2D_DESC texDesc;
+
+	AVFrame* frame = av_frame_alloc();
 	const AVCodec* codec{ nullptr };
 	SwsContext* sws{ nullptr };
 	AVCodecContext* ctx{ nullptr };
@@ -60,7 +66,13 @@ class Window : public Processes {
 	ID3D11ShaderResourceView* srv{ nullptr };
 	ID3D11Texture2D* renderTex{ nullptr };
 
+	Manager mgr;
+
+	std::thread captureThread;
+	std::thread packetsThread;
 	
+	std::mutex packetsMutex;
+
 	int appsCount = 0;
 
 	void WindowCreate();
@@ -85,7 +97,8 @@ public:
 	void Render();
 	void MainWindow();
 	void BuiltInStyle1();
-
+	void HandleCaptureThread();
+	void HandlePacketsThread();
 
 	static LRESULT CALLBACK winProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 };

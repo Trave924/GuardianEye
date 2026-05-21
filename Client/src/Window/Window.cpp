@@ -167,13 +167,14 @@ void Window::InitEncoder()
 	codec = avcodec_find_encoder(AV_CODEC_ID_H264);
 	ctx = avcodec_alloc_context3(codec);
 
-	ctx->width = config::WINDOW_W;
-	ctx->height = config::WINDOW_H;
+	ctx->width = config::SCREEN_W;
+	ctx->height = config::SCREEN_H;
 	ctx->pix_fmt = AV_PIX_FMT_YUV420P;
-	ctx->time_base = { 1, config::fps };
-	ctx->framerate = { config::fps, 1 };
+	ctx->time_base = { 1, 1 };
+	ctx->framerate = { 1, 1 };
 	ctx->bit_rate = 5 * 1000 * 1000;
-
+	ctx->max_b_frames = 0;
+	ctx->gop_size = 1;
 
 	avcodec_open2(ctx, codec, nullptr);
 	pkt = av_packet_alloc();
@@ -247,10 +248,9 @@ void Window::ReadPackets()
 {
 	while (avcodec_receive_packet(ctx, pkt) == 0)
 	{
-		//std::cout << "found packet" << std::endl;
+		std::cout << "found packet" << std::endl;
 		//std::cout << pkt->size << std::endl;
-
-
+		mgr.socket.SendPacket(pkt->data, pkt->size);
 
 		av_packet_unref(pkt);
 	}
@@ -361,10 +361,14 @@ void Window::Update()
 {
 	while (config::isRunning) {
 		HandleMessages();
-		static int frames = 0;
+		timer.Update();
+		static double lastTick = 0;
 
-		if(frames % config::fps == 0 && config::captureScreen) 
+		if (timer.Tick - lastTick >= 1.f / config::fps && config::captureScreen) {
 			ScreenCapture();
+			lastTick = timer.Tick;
+		}
+
 		ReadPackets();
 
 		Render();
@@ -382,7 +386,6 @@ void Window::Update()
 			num = appsCount;
 		}
 	
-		frames++;
 		std::this_thread::sleep_for(std::chrono::milliseconds(16));
 	}
 }
@@ -483,7 +486,7 @@ void Window::MainWindow()
 					ImGui::Text("%d", app.second.PID);
 
 					ImGui::TableSetColumnIndex(2);
-					ImGui::Text("%f", Tick - app.second.timeStarted);
+					ImGui::Text("%f", timer.Tick - app.second.timeStarted);
 
 				}
 
@@ -503,6 +506,7 @@ void Window::MainWindow()
 		if (ImGui::BeginTabItem("screen")) {
 
 			ImGui::Checkbox("Screen Capture", &config::captureScreen);
+			ImGui::SliderInt("FPS", &config::fps,1,60);
 
 
 

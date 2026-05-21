@@ -7,6 +7,7 @@ int APIENTRY wWinMain(HINSTANCE hInstance , HINSTANCE, LPWSTR, int cmdShow) {
 	FILE* fp;
 	freopen_s(&fp, "CONOUT$", "w", stdout);
 
+
 	Window wnd(hInstance, cmdShow);
 	std::thread processThread([&]() {wnd.Processes::Update(); });
 	wnd.Update();

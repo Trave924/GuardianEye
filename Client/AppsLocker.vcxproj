@@ -182,12 +182,14 @@
     <ClCompile Include="src\Config\config.cpp" />
     <ClCompile Include="src\curlcpp\curl.cpp" />
     <ClCompile Include="src\main.cpp" />
+    <ClCompile Include="src\Manager\manager.cpp" />
     <ClCompile Include="src\pch.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="src\Processes\Processes.cpp" />
     <ClCompile Include="src\Sockets\sio.cpp" />
+    <ClCompile Include="src\Time\timer.cpp" />
     <ClCompile Include="src\Window\Window.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -383,9 +385,11 @@
     <ClInclude Include="include\utilspp\TypeTrait.hpp" />
     <ClInclude Include="src\Config\config.h" />
     <ClInclude Include="src\curlcpp\curl.h" />
+    <ClInclude Include="src\Manager\manager.h" />
     <ClInclude Include="src\pch.h" />
     <ClInclude Include="src\Processes\Processes.h" />
     <ClInclude Include="src\Sockets\sio.h" />
+    <ClInclude Include="src\Time\timer.h" />
     <ClInclude Include="src\Window\Window.h" />
   </ItemGroup>
   <ItemGroup>
