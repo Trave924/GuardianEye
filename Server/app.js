@@ -29,7 +29,6 @@ io.on("connection", (socket) => {
 
     socket.on("frame", (data) => {
 
-        // أول packet
         if (!writeStream) {
 
             console.log("starting stream");
@@ -71,7 +70,7 @@ io.on("connection", (socket) => {
 
             writeStream = null;
 
-        }, 3000); // 3 seconds without packets
+        }, 3000);
 
     });
 
