@@ -2,6 +2,7 @@
 
 namespace config {
 	int WINDOW_X = 0, WINDOW_Y = 0, WINDOW_W = 800, WINDOW_H = 600, SCREEN_W = GetSystemMetrics(SM_CXSCREEN) , SCREEN_H = GetSystemMetrics(SM_CYSCREEN);
+	int FULL_WINDOW_X = 800, FULL_WINDOW_Y = 600;
 	std::atomic<bool> isRunning = true;
 	bool mainWindowOpen = true;
 

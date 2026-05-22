@@ -3,6 +3,7 @@
 
 namespace config {
 	extern int WINDOW_X, WINDOW_Y, WINDOW_W, WINDOW_H, SCREEN_W, SCREEN_H;
+	extern int FULL_WINDOW_X, FULL_WINDOW_Y;
 	extern std::atomic<bool> isRunning;
 	extern bool mainWindowOpen;
 

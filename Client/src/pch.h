@@ -3,6 +3,7 @@
 
 #include <Windows.h>
 #include <TlHelp32.h>
+#include <dwmapi.h>
 
 #include <string>
 #include <vector>

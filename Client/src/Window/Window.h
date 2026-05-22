@@ -99,6 +99,7 @@ public:
 	void BuiltInStyle1();
 	void HandleCaptureThread();
 	void HandlePacketsThread();
+	void CanClick();
 
 	static LRESULT CALLBACK winProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 };

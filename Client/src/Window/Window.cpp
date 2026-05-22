@@ -28,22 +28,33 @@ void Window::WindowCreate()
 
 	::RegisterClassEx(&wc);
 
+	RECT rc;
+	SystemParametersInfo(SPI_GETWORKAREA, 0, &rc, 0);
+
+	config::FULL_WINDOW_X = rc.right - rc.left;
+	config::FULL_WINDOW_Y = rc.bottom - rc.top;
+
 	window = CreateWindowEx(
-		0,
+		WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST,
 		wc.lpszClassName,
 		L"App Locker",
-		WS_OVERLAPPEDWINDOW,
-		config::WINDOW_X, config::WINDOW_Y, config::WINDOW_W, config::WINDOW_H,
+		WS_POPUP,
+		config::WINDOW_X, config::WINDOW_Y, config::FULL_WINDOW_X, config::FULL_WINDOW_Y,
 		nullptr, nullptr, wc.hInstance, nullptr
 	);
 
 	assert(window && "failed to create window");
+	SetLayeredWindowAttributes(window, RGB(0, 0, 0), BYTE(255), LWA_ALPHA);
+
+	MARGINS margins{ -1 };
+	DwmExtendFrameIntoClientArea(window, &margins);
+
 
 	::ShowWindow(window, cmdShow);
 	::UpdateWindow(window);
 
-	sd.BufferDesc.Width = config::WINDOW_W;
-	sd.BufferDesc.Height = config::WINDOW_H;
+	sd.BufferDesc.Width = config::FULL_WINDOW_X;
+	sd.BufferDesc.Height = config::FULL_WINDOW_Y;
 	sd.BufferDesc.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
 	sd.BufferDesc.RefreshRate.Denominator = 1;
 	sd.BufferDesc.RefreshRate.Numerator = 60;
@@ -372,7 +383,7 @@ void Window::Update()
 		ReadPackets();
 
 		Render();
-
+		CanClick();
 		
 		{
 			std::lock_guard<std::mutex>lock(appsMutex);
@@ -400,7 +411,7 @@ void Window::Render()
 
 	ImGui::Render();
 
-	float backColor[] = { 0,0,0,1.0f };
+	float backColor[] = { 0,0,0,0.0f };
 	pContext->OMSetRenderTargets(1, &pTarget, nullptr);
 	pContext->ClearRenderTargetView(pTarget, backColor);
 	ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
@@ -424,7 +435,6 @@ void Window::MainWindow()
 	
 	if (ImGui::BeginTabBar("##tabBar")) {
 		if (ImGui::BeginTabItem("main")) {
-
 			ImGui::Text("Block Apps");
 
 			static char blockedAppText[128] = "app.exe";
@@ -521,6 +531,28 @@ void Window::MainWindow()
 	}
 
 	ImGui::End();
+}
+
+void Window::CanClick()
+{
+	static bool lastState = false;
+
+	ImGuiIO& io = ImGui::GetIO();
+	bool hover = io.WantCaptureMouse;
+
+	if (hover == lastState)
+		return;
+
+	lastState = hover;
+
+	LONG_PTR ex = GetWindowLongPtr(window, GWL_EXSTYLE);
+
+	if (hover)
+		ex &= ~WS_EX_TRANSPARENT;
+	else
+		ex |= WS_EX_TRANSPARENT;
+
+	SetWindowLongPtr(window, GWL_EXSTYLE, ex);
 }
 
 void Window::BuiltInStyle1()
