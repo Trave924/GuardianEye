@@ -1,0 +1,66 @@
+#pragma once
+#include "pch.h"
+#include <Config/config.h>
+#include <Time/timer.h>
+
+#include<Pipes/Pipes.h>
+
+struct AppFound {
+	std::wstring name;
+	HANDLE process;
+	int PID;
+	float timeStarted;
+	bool isOpen = false;
+
+	AppFound(std::wstring n, HANDLE proc, int p, float time) : name(n), process(proc), PID(p), timeStarted(time), isOpen(true) {}
+	AppFound() = default;
+};
+
+class Window {
+	HINSTANCE* hInstance{ nullptr };
+	int cmdShow = 0;
+	WNDCLASSEX wc{};
+	HWND window;
+	MSG msg{};
+
+	//ID3D11Device* pDevice{ nullptr };
+	ID3D11Device1* pDevice{ nullptr };
+	ID3D11DeviceContext* pContext{ nullptr };
+	IDXGISwapChain* pSwap{ nullptr };
+	ID3D11RenderTargetView* pTarget{ nullptr };
+
+	ID3D11Texture2D* texture{ nullptr };
+
+	DXGI_SWAP_CHAIN_DESC sd;
+
+	ID3D11ShaderResourceView* srv{ nullptr };
+	ID3D11Texture2D* renderTex{ nullptr };
+	HANDLE sharedHandle{ nullptr };
+	std::wstring sharedHandleName = L"Local\\GuardianTex_7F3A9C2D";
+
+	Time timer;
+	PipesHandler pipe;
+	std::thread pipeThread;
+	bool pipeConnected = false;
+
+
+	int appsCount = 0;
+
+	void WindowCreate();
+	void HandleMessages();
+
+	void CreateTextures();
+	void InitImGui();
+
+public:
+	Window(HINSTANCE& hInstance, int cmdShow);
+	~Window();
+
+	void Update();
+	void Render();
+	void MainWindow();
+	void BuiltInStyle1();
+	void CanClick();
+
+	static LRESULT CALLBACK winProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
+};

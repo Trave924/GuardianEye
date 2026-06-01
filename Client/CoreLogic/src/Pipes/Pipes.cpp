@@ -1,0 +1,86 @@
+#include <pch.h>
+#include "Pipes.h"
+#include <Config/config.h>
+
+void PipesHandler::CreatePipe()
+{
+	std::wstring pipeName = L"\\\\.\\pipe\\Guardian." + clientName;
+	pipeWriter = CreateNamedPipeW(
+		pipeName.c_str(),
+		PIPE_ACCESS_DUPLEX,
+		PIPE_TYPE_MESSAGE | PIPE_WAIT | PIPE_READMODE_MESSAGE,
+		1, 1024, 1024, 0, NULL
+	);
+
+	std::cout << "waiting for client to connect ..." << std::endl;
+	ConnectNamedPipe(pipeWriter, NULL);
+	std::cout << "Client connected\n";
+
+	
+	
+}
+
+void PipesHandler::ReadPipe()
+{
+	auto pipeName = L"\\\\.\\pipe\\" + clientName + L".Guardian";
+
+	pipeReader = CreateFile(
+		pipeName.c_str(),
+		GENERIC_READ,
+		0, 0,
+		OPEN_EXISTING,
+		0, NULL
+	);
+}
+
+void PipesHandler::Read()
+{
+	Message msg;
+	DWORD bytesRead = 0;
+
+
+	while (config::isRunning) {
+		auto result = ReadFile(
+			pipeReader,
+			&msg,
+			sizeof(msg),
+			&bytesRead,
+			NULL
+		);
+
+		if (!result && GetLastError() != ERROR_IO_PENDING) {
+			std::cout << "client disconnected";
+			break;
+		}
+		
+
+		switch ((int)msg.header.msgType) {
+		case MT_STATUS_RUNNING:
+			std::cout << "received status running msg" << std::endl;
+			break;
+		case MT_STATUS_TIME:
+			std::cout << "received status time msg" << std::endl;
+			break;
+		default:
+			std::cout << "received unknown msg" << std::endl;
+
+		}
+
+		/*std::cout << (int)msg.header.msgType << std::endl;
+		std::cout << msg.header.size << std::endl;
+		std::cout << (int)msg.header.type << std::endl;
+		std::cout << msg.data << std::endl;*/
+
+	}
+}
+
+void PipesHandler::WriteMessage(Message msg)
+{
+	auto msgSent = WriteFile(
+		pipeWriter,
+		&msg,
+		sizeof(msg),
+		&written,
+		NULL
+	);
+}

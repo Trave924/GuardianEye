@@ -1,169 +1,180 @@
 # GuardianEye – Smart Parental Monitoring System
 
-## Project Overview
+## 📌 Overview
 
 GuardianEye is a parental monitoring and control system designed to help parents supervise and manage their children’s computer usage in a safe and efficient way.
 
 The system consists of:
 
-* A Windows desktop application installed on the child’s computer.
-* A web dashboard or secondary client used by the parent.
-* A backend server responsible for communication and data synchronization.
+- Windows background service installed on the child’s computer
+- Service Watchdog responsible for auto-registration and launching all components
+- Backend server for communication and synchronization
+- Web dashboard / parent client for control and monitoring
 
-The application monitors user activity such as running applications, gameplay duration, and screen activity. Parents can remotely manage restrictions, monitor usage statistics, and view live screen streaming when needed.
+The system tracks application usage, gameplay time, and screen activity, while allowing parents to remotely manage restrictions and view live screen streams.
 
 ---
 
-# Main Features
+## 🧠 System Architecture
+Backend / Web Server
+↓
+Service Watchdog
+↓
+Core Client (Main Client)
+↓
+UI Client
 
-## 1. Process Monitoring
+---
 
-The system continuously monitors running processes on the child’s computer and tracks application usage duration.
+### Internal Communication Flow
+
+- Service Watchdog automatically registers and launches all clients
+- All clients are started automatically with one action
+- Communication between clients is handled using Named Pipes
+- Core Client acts as the main logic hub
+- UI Client handles rendering and user interaction
+- Texture sharing between Core and UI uses Shared Handles
+
+---
+
+## ⚙️ Main Features
+
+### 1. Process Monitoring
+
+- Tracks running applications in real-time
+- Measures usage duration per application
 
 Parents can:
-
-* Select monitored applications or games.
-* Set daily usage limits.
-* Receive usage reports and history.
-
----
-
-## 2. Playtime Limitation System
-
-Parents can configure maximum allowed playtime for selected games.
-
-Before the allowed time expires:
-
-* The child receives a warning notification 5 minutes before termination.
-
-After the limit is reached:
-
-* The monitored game is automatically closed.
-* Reopening the game is blocked until:
-
-  * The next day begins, or
-  * The parent manually removes the restriction.
+- Select monitored apps/games
+- Set daily usage limits
+- Receive reports and history
 
 ---
 
-## 3. Live Screen Monitoring
+### 2. Playtime Limitation System
 
-The system supports real-time screen streaming using:
-
-* Desktop Duplication API
-* H264 encoding via FFmpeg 6.1
-* WebSocket communication
-
-Streaming is only activated when requested by the parent in order to:
-
-* Reduce bandwidth usage
-* Improve privacy
-* Lower hardware resource consumption
-
-Parents can also adjust streaming FPS to optimize network usage.
+- Warns user 5 minutes before limit ends
+- Automatically closes the game when limit is reached
+- Blocks reopening until:
+  - Next day resets
+  - Or parent removes restriction
 
 ---
 
-## 4. Remote Management
+### 3. Live Screen Monitoring
 
-The parent can remotely:
+Uses:
+- Desktop Duplication API
+- H264 encoding via FFmpeg 6.1
+- WebSocket communication
 
-* Monitor active applications
-* Close selected processes
-* Lock the device if necessary
-* Modify restrictions and limits
-* Access activity history
-
----
-
-## 5. Auto Updater
-
-The client application periodically checks for updates from the server.
-
-When an update is available:
-
-1. The client downloads a temporary updater executable.
-2. The updater closes the main application.
-3. New files are installed.
-4. The application restarts automatically.
-5. The updater removes itself after completion.
+Features:
+- Activated only on demand
+- Adjustable FPS for bandwidth optimization
+- Optimized for privacy and performance
 
 ---
 
-## 6. Background Protection
+### 4. Remote Management
 
-The application is designed to run in the background and start automatically with Windows.
-
-Additional protection mechanisms are planned to prevent unauthorized shutdown or removal by the child user.
-
----
-
-# Technologies Used
-
-## Desktop Client
-
-* C++
-* DirectX 11
-* Dear ImGui
-* FFmpeg 6.1
-* siocpp
-
-## Backend
-
-* Node.js
-* Express.js
-* Socket.IO
-* FFmpeg
-
-## Database
-
-* MongoDB or SQL-based database
+Parents can:
+- Monitor active applications
+- Close processes remotely
+- Lock device
+- Modify restrictions
+- View activity history
 
 ---
 
-# Current Progress
+### 5. Auto Updater
 
-## Completed
-
-* Desktop duplication and frame capture
-* H264 encoding implementation
-* ImGui rendering window
-* Process reading and monitoring
-* Process termination by name
-* Basic UI implementation
-* Backend real-time connection (Socket.IO)
-* Live streaming pipeline (Client → Server → FFmpeg → Frontend)
-
-## In Progress
-
-* Authentication system
-* Server communication
-* Remote synchronization
-
-## Planned
-
-* Full parent dashboard
-* Advanced protection system
-* Device locking
-* Usage analytics
-* Website monitoring
-* Input activity monitoring
-* Anti crack system
+Flow:
+1. Download temporary updater
+2. Close main application
+3. Install new version
+4. Restart application
+5. Self-remove updater
 
 ---
 
-# Target Platform
+### 6. Background Protection
 
-* Windows 10 and above
-* Compatible with older NVIDIA GPUs such as GTX 750
+- Runs as Windows Service
+- Starts automatically with OS
+- Ensures continuous execution without user login
 
 ---
 
-# Future Improvements
+### 7. Client Internal System
 
-* Mobile application support
-* AI-based suspicious activity detection
-* Website filtering
-* Keyboard and mouse activity tracking
-* Screenshot history system
-*
+- Watchdog handles startup and orchestration
+- Core Client handles logic and system operations
+- UI Client handles interface and rendering
+- Communication via Named Pipes
+- Core ↔ UI texture sharing via Shared Handles
+
+---
+
+## 🧰 Technologies Used
+
+### Desktop Client
+- C++
+- DirectX 11
+- Dear ImGui
+- FFmpeg 6.1
+- SIOCPP
+
+### Backend
+- Node.js
+- Express.js
+- Socket.IO
+- FFmpeg
+
+### Database
+- MongoDB / SQL
+
+---
+
+## 📊 Current Progress
+
+### ✅ Completed
+- Desktop duplication & frame capture
+- H264 encoding pipeline
+- ImGui UI system
+- Process monitoring & termination
+- Backend real-time communication
+- Live streaming pipeline
+- Service Watchdog system
+- Named Pipes communication
+- Shared handle texture sharing
+
+### 🚧 In Progress
+- Authentication system
+- Server synchronization
+- Remote coordination improvements
+- Internal client orchestration refinement
+
+### 📌 Planned
+- Parent dashboard UI
+- Device locking system
+- Usage analytics
+- Website filtering
+- Input monitoring
+- Anti-tamper / anti-crack system
+
+---
+
+## 🎯 Target Platform
+
+- Windows 10+
+- Compatible with older GPUs (e.g. GTX 750)
+
+---
+
+## 🚀 Future Improvements
+
+- Mobile application support
+- AI-based behavior detection
+- Website filtering system
+- Keyboard & mouse tracking
+- Screenshot history system
