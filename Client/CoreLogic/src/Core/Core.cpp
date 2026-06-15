@@ -71,7 +71,7 @@ void Core::CreateTextures()
 	renderDesc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
 	renderDesc.CPUAccessFlags = 0;
 	renderDesc.Usage = D3D11_USAGE_DEFAULT;
-	renderDesc.MiscFlags = D3D11_RESOURCE_MISC_SHARED_NTHANDLE | D3D11_RESOURCE_MISC_SHARED_KEYEDMUTEX;
+	renderDesc.MiscFlags = D3D11_RESOURCE_MISC_SHARED_NTHANDLE | D3D11_RESOURCE_MISC_SHARED;
 
 	pDevice->CreateTexture2D(&desc, nullptr, &stageTexture);
 	HRESULT hr = pDevice->CreateTexture2D(&renderDesc, nullptr, &renderTex);

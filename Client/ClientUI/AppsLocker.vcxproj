@@ -79,8 +79,8 @@
   <PropertyGroup Condition="'$(Configuration)|$(Platform)'=='Release|x64'">
     <OutDir>.\out</OutDir>
     <IntDir>.\out\intermidate</IntDir>
-    <IncludePath>D:\PC\DATA\Folders\myProjects\GuardianEye\Client\ClientUI\include\ffmpeg;D:\PC\DATA\Folders\myProjects\GuardianEye\Client\ClientUI\src;D:\PC\DATA\Folders\myProjects\AppsLocker\include;$(IncludePath)</IncludePath>
-    <LibraryPath>D:\PC\DATA\Folders\myProjects\GuardianEye\Client\ClientUI\lib\ffmpeg;D:\PC\DATA\Folders\myProjects\GuardianEye\Client\ClientUI\lib;$(LibraryPath)</LibraryPath>
+    <IncludePath>$(ProjectDir)include\ffmpeg;$(ProjectDir)src;$(ProjectDir)include;$(IncludePath)</IncludePath>
+    <LibraryPath>$(ProjectDir)lib\ffmpeg;$(ProjectDir)lib;$(LibraryPath)</LibraryPath>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>
