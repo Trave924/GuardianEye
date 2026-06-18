@@ -5,6 +5,7 @@
 enum MSG_TYPE : uint8_t {
 	MT_STATUS_RUNNING,
 	MT_STATUS_TIME,
+	MT_FRAME_HANDLE,
 	MT_PACKET_BUFFER,
 	MT_PACKET_FPS,
 	MT_SETTINGS,
@@ -58,6 +59,15 @@ inline Message TimeStatusMessage(float tick)
 	return msg;
 }
 
+inline Message FpsMessage(int fps) {
+	Message msg;
+	msg.data = fps;
+	msg.header.msgType = MT_PACKET_FPS;
+	msg.header.type = VAT_INT;
+	msg.header.size = sizeof(fps);
+
+	return msg;
+}
 
 class PipesHandler {
 	//OVERLAPPED write = {};

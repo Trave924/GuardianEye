@@ -71,6 +71,15 @@ inline Message FrameHandleMessage(uint64_t frameHandle)
 	return msg;
 }
 
+inline Message FpsMessage(int fps) {
+	Message msg;
+	msg.data = fps;
+	msg.header.msgType = MT_PACKET_FPS;
+	msg.header.type = VAT_INT;
+	msg.header.size = sizeof(fps);
+
+	return msg;
+}
 
 class PipesHandler {
 	DWORD written = 0;
@@ -92,4 +101,11 @@ public:
 		CloseHandle(pipeReader);
 		CloseHandle(pipeWriter);
 	}
+	void ReConnectPipe() {
+		std::cout << "waiting for client to connect ..." << std::endl;
+		ConnectNamedPipe(pipeWriter, NULL);
+		std::cout << "Client connected\n";
+	}
+
+	bool isOnline = false;
 };

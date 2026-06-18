@@ -35,11 +35,11 @@ void Window::WindowCreate()
 	config::FULL_WINDOW_Y = rc.bottom - rc.top;
 
 	window = CreateWindowEx(
-		WS_EX_LAYERED | WS_EX_TOOLWINDOW | WS_EX_TOPMOST | WS_EX_TRANSPARENT,
+		0,
 		wc.lpszClassName,
 		L"App Locker",
-		WS_POPUP,
-		config::WINDOW_X, config::WINDOW_Y, config::FULL_WINDOW_X, config::FULL_WINDOW_Y,
+		WS_OVERLAPPEDWINDOW,
+		config::WINDOW_X, config::WINDOW_Y, config::WINDOW_W, config::WINDOW_H,
 		nullptr, nullptr, wc.hInstance, nullptr
 	);
 
@@ -53,8 +53,8 @@ void Window::WindowCreate()
 	::ShowWindow(window, cmdShow);
 	::UpdateWindow(window);
 
-	sd.BufferDesc.Width = config::FULL_WINDOW_X;
-	sd.BufferDesc.Height = config::FULL_WINDOW_Y;
+	sd.BufferDesc.Width = config::WINDOW_W;
+	sd.BufferDesc.Height = config::WINDOW_H;
 	sd.BufferDesc.Format = DXGI_FORMAT_B8G8R8A8_UNORM;
 	sd.BufferDesc.RefreshRate.Denominator = 1;
 	sd.BufferDesc.RefreshRate.Numerator = 60;
@@ -144,6 +144,17 @@ void Window::InitImGui()
 	ImGui_ImplDX11_Init(pDevice, pContext);
 }
 
+void Window::SendFps()
+{
+	static int lastFps = config::fps;
+	if (lastFps != config::fps) {
+		if (pipe.CheckPipe()) {
+			pipe.WriteMessage(FpsMessage(config::fps));
+		}
+		lastFps = config::fps;
+	}
+}
+
 Window::Window(HINSTANCE& hInstance, int cmdShow)
 {
 	this->hInstance = &hInstance;
@@ -220,10 +231,10 @@ void Window::Update()
 			lastTick = timer.Tick;
 		}
 
-		
+		SendFps();
 
 		Render();
-		CanClick();
+		//CanClick();
 		
 		
 	

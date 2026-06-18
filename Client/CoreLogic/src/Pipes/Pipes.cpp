@@ -16,7 +16,7 @@ void PipesHandler::CreatePipe()
 	ConnectNamedPipe(pipeWriter, NULL);
 	std::cout << "Client connected\n";
 
-	
+	isOnline = true;
 	
 }
 
@@ -49,7 +49,9 @@ void PipesHandler::Read()
 		);
 
 		if (!result && GetLastError() != ERROR_IO_PENDING) {
-			std::cout << "client disconnected";
+			std::cout << "client disconnected\n";
+			ClosePipes();
+			isOnline = false;
 			break;
 		}
 		
@@ -61,15 +63,19 @@ void PipesHandler::Read()
 		case MT_STATUS_TIME:
 			std::cout << "received status time msg" << std::endl;
 			break;
+		case MT_PACKET_FPS:
+			std::cout << "received fps msg\n";
+			config::fps = (int)msg.data;
+			break;
 		default:
 			std::cout << "received unknown msg" << std::endl;
 
 		}
 
-		/*std::cout << (int)msg.header.msgType << std::endl;
-		std::cout << msg.header.size << std::endl;
-		std::cout << (int)msg.header.type << std::endl;
-		std::cout << msg.data << std::endl;*/
+		//std::cout << (int)msg.header.msgType << std::endl;
+		//std::cout << msg.header.size << std::endl;
+		//std::cout << (int)msg.header.type << std::endl;
+		//std::cout << msg.data << std::endl;
 
 	}
 }

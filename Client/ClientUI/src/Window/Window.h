@@ -52,6 +52,8 @@ class Window {
 	void CreateTextures();
 	void InitImGui();
 
+	void SendFps();
+
 public:
 	Window(HINSTANCE& hInstance, int cmdShow);
 	~Window();

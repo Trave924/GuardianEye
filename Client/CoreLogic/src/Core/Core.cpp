@@ -306,8 +306,23 @@ void Core::Update()
 
 		if (timer.Tick - lastTick >= 1.f / config::fps && config::captureScreen) {
 			ScreenCapture();
-			pipeUI.WriteMessage(RunningStatusMessage());
+			if (pipeUI.isOnline) {
+				pipeUI.WriteMessage(RunningStatusMessage());
+			}
 			lastTick = timer.Tick;
+		}
+
+		if (!pipeUI.isOnline) {
+			pipeUI.CreatePipe();
+			pipeUI.ReadPipe();
+
+			if (pipeReaderUIThread.joinable()) {
+				pipeReaderUIThread.join();
+			}
+
+			pipeReaderUIThread = std::thread([&]() {
+				pipeUI.Read();
+			});
 		}
 
 		ReadPackets();
