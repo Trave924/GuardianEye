@@ -2,17 +2,8 @@
 #include <pch.h>
 #include <Config/config.h>
 #include <Time/timer.h>
+#include <SnapShot/SnapShot.h>
 
-struct AppFound {
-	std::wstring name;
-	HANDLE process;
-	int PID;
-	float timeStarted;
-	bool isOpen = false;
-
-	AppFound(std::wstring n, HANDLE proc, int p , float time) : name(n), process(proc), PID(p), timeStarted(time), isOpen(true) {}
-	AppFound() = default;
-};
 
 class Processes {
 
@@ -26,7 +17,8 @@ protected:
 
 	std::set<std::wstring> appsSearching;
 	//std::map<std::wstring, HANDLE> appsFound;
-	std::map<std::wstring, AppFound> appsFound;
+	//std::map<std::wstring, AppFound> appsFound;
+	SnapshotMap<const std::wstring,AppFound> appsFoundSnapshot;
 
 	Time timer;
 

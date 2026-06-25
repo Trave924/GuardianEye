@@ -395,6 +395,7 @@
     <ClInclude Include="src\pch.h" />
     <ClInclude Include="src\Pipes\Pipes.h" />
     <ClInclude Include="src\Processes\Processes.h" />
+    <ClInclude Include="src\SnapShot\SnapShot.h" />
     <ClInclude Include="src\Sockets\sio.h" />
     <ClInclude Include="src\Time\timer.h" />
     <ClInclude Include="src\Window\Window.h" />

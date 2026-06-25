@@ -5,16 +5,16 @@
 
 #include<Pipes/Pipes.h>
 
-struct AppFound {
-	std::wstring name;
-	HANDLE process;
-	int PID;
-	float timeStarted;
-	bool isOpen = false;
-
-	AppFound(std::wstring n, HANDLE proc, int p, float time) : name(n), process(proc), PID(p), timeStarted(time), isOpen(true) {}
-	AppFound() = default;
-};
+//struct AppFound {
+//	std::wstring name;
+//	HANDLE process;
+//	int PID;
+//	float timeStarted;
+//	bool isOpen = false;
+//
+//	AppFound(std::wstring n, HANDLE proc, int p, float time) : name(n), process(proc), PID(p), timeStarted(time), isOpen(true) {}
+//	AppFound() = default;
+//};
 
 class Window {
 	HINSTANCE* hInstance{ nullptr };
@@ -45,6 +45,7 @@ class Window {
 
 
 	int appsCount = 0;
+	std::unordered_map<int ,AppFound> apps;
 
 	void WindowCreate();
 	void HandleMessages();

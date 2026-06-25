@@ -671,6 +671,9 @@
     <ClInclude Include="src\Pipes\Pipes.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\SnapShot\SnapShot.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="include\curlpp\internal\CurlHandle.inl">

@@ -37,10 +37,18 @@ bool PipesHandler::CheckPipe()
 
 void PipesHandler::WriteMessage(Message msg)
 {
-	auto msgSent = WriteFile(
+	WriteFile(
 		pipeWriter,
-		&msg,
-		sizeof(msg),
+		&msg.header,
+		sizeof(msg.header),
+		&written,
+		NULL
+	);
+
+	WriteFile(
+		pipeWriter,
+		msg.payload.data(),
+		msg.payload.size(),
 		&written,
 		NULL
 	);
@@ -54,17 +62,35 @@ void PipesHandler::ReadMessage()
 	while (config::isRunning) {
 		auto result = ReadFile(
 			pipeReader,
-			&msg,
-			sizeof(msg),
+			&msg.header,
+			sizeof(msg.header),
 			&bytesRead,
 			NULL
 		);
 
-		if (!result || bytesRead == 0) {
-			std::cout << "client disconnected";
+		msg.payload.resize(
+			msg.header.size
+		);
+
+		if (!result && GetLastError() != ERROR_IO_PENDING) {
+			std::cout << "client disconnected\n";
 			break;
 		}
 
+		result = ReadFile(
+			pipeReader,
+			msg.payload.data(),
+			msg.header.size,
+			&bytesRead,
+			NULL
+		);
+
+		if (!result && GetLastError() != ERROR_IO_PENDING) {
+			std::cout << "client disconnected\n";
+			break;
+		}
+
+		size_t offset = 0;
 		switch ((int)msg.header.msgType) {
 		case MT_STATUS_RUNNING:
 			std::cout << "received status running msg" << std::endl;
@@ -72,9 +98,29 @@ void PipesHandler::ReadMessage()
 		case MT_STATUS_TIME:
 			std::cout << "received status time msg" << std::endl;
 			break;
+		case MT_STATUS_APP: {
+			std::cout << "received status app msg" << std::endl;
+			AppFound app;
+
+			app.isOpen = ReadData<bool>(msg.payload, offset);
+			app.name = ReadWideString(msg.payload, offset);
+			app.PID = ReadData<int>(msg.payload, offset);
+			app.timeStarted = ReadData<float>(msg.payload, offset);
+
+			{
+				std::lock_guard<std::mutex>lock(pipeMutex);
+				config::appsFound[app.PID] = app;
+			}
+
+			std::cout << app.isOpen << std::endl;
+			std::wcout << app.name.c_str() << std::endl;
+			std::cout << app.PID << std::endl;
+			std::cout << app.timeStarted << std::endl;
+			break;
+		}
 		default:
 			std::cout << "received unknown msg" << std::endl;
-
+			break;
 		}
 
 		/*std::cout << (int)msg.header.msgType << std::endl;

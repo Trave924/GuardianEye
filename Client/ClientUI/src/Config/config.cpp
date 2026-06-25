@@ -1,4 +1,5 @@
 #include "pch.h"
+#include "config.h"
 
 namespace config {
 	int WINDOW_X = 0, WINDOW_Y = 0, WINDOW_W = 600, WINDOW_H = 400, SCREEN_W = GetSystemMetrics(SM_CXSCREEN), SCREEN_H = GetSystemMetrics(SM_CYSCREEN);
@@ -7,7 +8,7 @@ namespace config {
 	bool mainWindowOpen = true;
 
 	std::set<std::wstring> appsSearching;
-	std::set<std::wstring> appsFound;
+	std::unordered_map<int, AppFound> appsFound;
 	int fps = 1;
 	bool captureScreen = true;
 	bool terminateApps = false;

@@ -223,6 +223,8 @@ Core::Core()
 		pipeUI.Read();
 	});
 
+	appsFound = appsFoundSnapshot.Get();
+
 }
 
 Core::~Core()
@@ -298,6 +300,11 @@ void Core::ScreenCapture()
 
 }
 
+void Core::SendAppInfo()
+{
+
+}
+
 void Core::Update()
 {
 	while (config::isRunning) {
@@ -333,10 +340,25 @@ void Core::Update()
 		}
 		static int num = appsCount;
 		if (num < appsCount) {
-			for (auto& app : appsSearching) {
+			for (auto& app : config::appsSearching) {
 				std::wcout << app << std::endl;
+				// TODO : add event system not here to send msg when app is found
+				
+				
+				//
 			}
 			num = appsCount;
+		}
+
+		static int appsFoundVersion = 0;
+		if (appsFoundSnapshot.Version() != appsFoundVersion) {
+			appsFound = appsFoundSnapshot.Get();
+			std::cout << appsFoundSnapshot.Version() << std::endl;
+			for (auto& app : *appsFound) {
+				std::wcout << app.second.name << std::endl;
+				pipeUI.WriteMessage(AppMessage(app.second));
+			}
+			appsFoundVersion = appsFoundSnapshot.Version();
 		}
 
 		std::this_thread::sleep_for(std::chrono::milliseconds(16));

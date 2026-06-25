@@ -2,13 +2,15 @@
 #include <pch.h>
 #include <Config/config.h>
 
+
 enum MSG_TYPE : uint8_t {
 	MT_STATUS_RUNNING,
 	MT_STATUS_TIME,
+	MT_STATUS_APP,
 	MT_FRAME_HANDLE,
 	MT_PACKET_BUFFER,
 	MT_PACKET_FPS,
-	MT_SETTINGS,
+	MT_SETTINGS_APP_NAME,
 };
 
 enum VarType : uint8_t {
@@ -20,6 +22,7 @@ enum VarType : uint8_t {
 	VAT_ARRAY,
 	VAT_SET_STRING,
 	VAT_HANDLE,
+	VAT_APP,
 };
 
 #pragma pack(push,1)
@@ -31,20 +34,72 @@ struct HeaderMessage {
 #pragma pack(pop)
 
 
-#pragma pack(push,1)
+//#pragma pack(push,1)
 struct Message {
 	HeaderMessage header;
-	uint64_t data;
+	std::vector<uint8_t> payload;
+	//uint64_t data;
 };
-#pragma pack(pop)
+//#pragma pack(pop)
+
+template<typename T>
+static void WriteData(std::vector<uint8_t>& buffer, const T& value) {
+	const uint8_t* ptr = reinterpret_cast<const uint8_t*> (&value);
+
+	buffer.insert(buffer.end(), ptr, ptr + sizeof(T));
+}
+
+static void WriteString(std::vector<uint8_t>& buffer, const std::string& str) {
+	uint32_t len = static_cast<uint32_t>(str.size());
+	WriteData(buffer, len);
+	const uint8_t* ptr = reinterpret_cast<const uint8_t*>(str.data());
+	buffer.insert(buffer.end(), ptr, ptr + len);
+}
+
+static void WriteWideString(std::vector<uint8_t>& buffer, const std::wstring& str) {
+	uint32_t len = static_cast<uint32_t>(str.size());
+	WriteData(buffer, len);
+	const uint8_t* ptr = reinterpret_cast<const uint8_t*>(str.data());
+	buffer.insert(buffer.end(),ptr,ptr + len * sizeof(wchar_t));
+}
+
+template<typename T>
+static T ReadData(const std::vector<uint8_t>& buffer, size_t& offset) {
+	if (offset + sizeof(T) > buffer.size())
+		assert(false && "bad packet");
+	T value;
+	memcpy(&value, buffer.data() + offset, sizeof(T));
+	offset += sizeof(T);
+
+	return value;
+}
+
+static std::string ReadString(const std::vector<uint8_t>& buffer, size_t& offset) {
+	uint32_t len = ReadData<uint32_t>(buffer, offset);
+	const char* ptr = reinterpret_cast<const char*>(buffer.data() + offset);
+	std::string str(ptr, len);
+	offset += len;
+
+	return str;
+}
+
+static std::wstring ReadWideString(const std::vector<uint8_t>& buffer, size_t& offset) {
+	uint32_t len = ReadData<uint32_t>(buffer, offset);
+	std::wstring str(len, L'\0');
+	std::memcpy(str.data(), buffer.data() + offset, len * sizeof(wchar_t));
+	offset += len * sizeof(wchar_t);
+
+	return str;
+}
 
 inline Message RunningStatusMessage()
 {
 	Message msg;
-	msg.data = config::isRunning ? 1 : 0;
+	WriteData<bool>(msg.payload, config::isRunning);
+	//msg.data = config::isRunning ? 1 : 0;
 	msg.header.msgType = MT_STATUS_RUNNING;
 	msg.header.type = VAT_BOOL;
-	msg.header.size = sizeof(config::isRunning);
+	msg.header.size = msg.payload.size();
 
 	return msg;
 }
@@ -52,31 +107,58 @@ inline Message RunningStatusMessage()
 inline Message TimeStatusMessage(float tick)
 {
 	Message msg;
-	msg.data = tick;
+	WriteData<float>(msg.payload, tick);
+	//msg.data = tick;
 	msg.header.msgType = MT_STATUS_TIME;
 	msg.header.type = VAT_FLOAT;
-	msg.header.size = sizeof(tick);
+	msg.header.size = msg.payload.size();
 
 	return msg;
 }
 
-inline Message FrameHandleMessage(uint64_t frameHandle)
-{
-	Message msg;
-	msg.data = frameHandle;
-	msg.header.msgType = MT_FRAME_HANDLE;
-	msg.header.type = VAT_HANDLE;
-	msg.header.size = sizeof(frameHandle);
-
-	return msg;
-}
+//inline Message FrameHandleMessage(uint64_t frameHandle)
+//{
+//	Message msg;
+//	msg.data = frameHandle;
+//	msg.header.msgType = MT_FRAME_HANDLE;
+//	msg.header.type = VAT_HANDLE;
+//	msg.header.size = sizeof(frameHandle);
+//
+//	return msg;
+//}
 
 inline Message FpsMessage(int fps) {
 	Message msg;
-	msg.data = fps;
+	WriteData<int>(msg.payload, fps);
+	//msg.data = fps;
 	msg.header.msgType = MT_PACKET_FPS;
 	msg.header.type = VAT_INT;
-	msg.header.size = sizeof(fps);
+	msg.header.size = msg.payload.size();
+
+	return msg;
+}
+
+inline Message AppMessage(AppFound& app) {
+	Message msg;
+	WriteData<bool>(msg.payload, app.isOpen);
+	WriteWideString(msg.payload, app.name);
+	WriteData<int>(msg.payload, app.PID);
+	WriteData<float>(msg.payload, app.timeStarted);
+
+	msg.header.size = msg.payload.size();
+	msg.header.type = VAT_APP;
+	msg.header.msgType = MT_STATUS_APP;
+
+	return msg;
+}
+
+inline Message AppNameSearchMessage(std::string& name) {
+	Message msg;
+	WriteString(msg.payload, name);
+
+	msg.header.size = msg.payload.size();
+	msg.header.msgType = MT_SETTINGS_APP_NAME;
+	msg.header.type = VAT_STRING;
 
 	return msg;
 }

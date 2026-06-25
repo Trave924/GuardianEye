@@ -42,8 +42,27 @@ void PipesHandler::Read()
 	while (config::isRunning) {
 		auto result = ReadFile(
 			pipeReader,
-			&msg,
-			sizeof(msg),
+			&msg.header,
+			sizeof(msg.header),
+			&bytesRead,
+			NULL
+		);
+
+		msg.payload.resize(
+			msg.header.size
+		);
+
+		if (!result && GetLastError() != ERROR_IO_PENDING) {
+			std::cout << "client disconnected\n";
+			ClosePipes();
+			isOnline = false;
+			break;
+		}
+		
+		result = ReadFile(
+			pipeReader,
+			msg.payload.data(),
+			msg.header.size,
 			&bytesRead,
 			NULL
 		);
@@ -54,19 +73,28 @@ void PipesHandler::Read()
 			isOnline = false;
 			break;
 		}
-		
+
+		size_t offset = 0;
 
 		switch ((int)msg.header.msgType) {
 		case MT_STATUS_RUNNING:
-			std::cout << "received status running msg" << std::endl;
+			//std::cout << "received status running msg" << std::endl;
 			break;
 		case MT_STATUS_TIME:
-			std::cout << "received status time msg" << std::endl;
+			//std::cout << "received status time msg" << std::endl;
 			break;
-		case MT_PACKET_FPS:
+		case MT_PACKET_FPS: {
+			int data = ReadData<int>(msg.payload, offset);
 			std::cout << "received fps msg\n";
-			config::fps = (int)msg.data;
+			config::fps = data;
 			break;
+		}
+		case MT_SETTINGS_APP_NAME: {
+			std::cout << "received app searching name msg\n";
+			std::string data = ReadString(msg.payload, offset);
+			config::appsSearching.insert(std::wstring(data.begin(), data.end()));
+			break;
+		}
 		default:
 			std::cout << "received unknown msg" << std::endl;
 
@@ -82,10 +110,18 @@ void PipesHandler::Read()
 
 void PipesHandler::WriteMessage(Message msg)
 {
-	auto msgSent = WriteFile(
+	WriteFile(
 		pipeWriter,
-		&msg,
-		sizeof(msg),
+		&msg.header,
+		sizeof(msg.header),
+		&written,
+		NULL
+	);
+
+	WriteFile(
+		pipeWriter,
+		msg.payload.data(),
+		msg.payload.size(),
 		&written,
 		NULL
 	);

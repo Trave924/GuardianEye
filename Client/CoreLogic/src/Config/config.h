@@ -17,3 +17,14 @@ namespace config {
 
 	extern const wchar_t* serviceName;
 }
+
+struct AppFound {
+	std::wstring name;
+	HANDLE process;
+	int PID;
+	float timeStarted;
+	bool isOpen = false;
+
+	AppFound(std::wstring n, HANDLE proc, int p, float time) : name(n), process(proc), PID(p), timeStarted(time), isOpen(true) {}
+	AppFound() = default;
+};

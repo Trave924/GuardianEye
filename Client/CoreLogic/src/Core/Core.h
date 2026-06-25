@@ -76,6 +76,7 @@ class Core : public Processes {
 	std::thread pipeWriterUIThread;
 
 	int appsCount = 0;
+	std::shared_ptr<std::map<const std::wstring,AppFound>> appsFound;
 
 	void ReadMainAdapter();
 	void CreateTextures();
@@ -87,6 +88,8 @@ class Core : public Processes {
 
 	void ScreenCapture();
 
+	void SendAppInfo();
+	
 public:
 	Core();
 	~Core();

@@ -21,16 +21,17 @@ void Processes::FindProcess()
 		return;
 	}
 
+	auto appsFound = appsFoundSnapshot.Get();
 	{
 		std::lock_guard<std::mutex>lock(appsMutex);
 		std::set<std::wstring> apps;
-		for (auto& app : appsFound) {
+		for (auto& app : *appsFound) {
 			apps.insert(app.first);
 		}
 		config::appsFound = apps;
 	}
 
-	for (auto& app : appsFound) {
+	for (auto& app : *appsFound) {
 		app.second.isOpen = false;
 	}
 
@@ -38,7 +39,7 @@ void Processes::FindProcess()
 	do {
 		n++;
 
-		for (auto& app : appsSearching) {
+		for (auto& app : config::appsSearching) {
 			if (app == L"AppsLocker.exe") {
 				continue;
 			}
@@ -46,17 +47,16 @@ void Processes::FindProcess()
 			if (std::wstring(pe32.szExeFile).find(app) != std::wstring::npos) {
 				auto process = OpenProcess(PROCESS_ALL_ACCESS, FALSE, pe32.th32ProcessID);
 				if (process == NULL) {
-					appsFound.erase(app);
+					(*appsFound).erase(app);
 					continue;
 				}
-				
 				{
-					std::lock_guard<std::mutex>lock(processMutex);
-					if (!appsFound.contains(app)) {
-						appsFound.insert({app, AppFound(app, process, pe32.th32ProcessID, timer.Tick) });
+					//std::lock_guard<std::mutex>lock(processMutex);
+					if (!(*appsFound).contains(app)) {
+						appsFoundSnapshot.Insert(app,AppFound(app, process, pe32.th32ProcessID, timer.Tick));
 					}
 					else {
-						appsFound[app].isOpen = true;
+						(*appsFound)[app].isOpen = true;
 					}
 				}
 			}
@@ -66,13 +66,13 @@ void Processes::FindProcess()
 		
 	} while (Process32Next(snapShot, &pe32));
 
-	for (auto it = appsFound.begin(); it != appsFound.end(); )
+	for (auto it = (*appsFound).begin(); it != (*appsFound).end(); )
 	{
 		if (!it->second.isOpen)
 		{
 			CloseHandle(it->second.process);
 
-			it = appsFound.erase(it);
+			it = (*appsFound).erase(it);
 		}
 		else
 		{
@@ -85,7 +85,8 @@ void Processes::FindProcess()
 
 void Processes::TermenaiteProcess()
 {
-	for (auto& app : appsFound) {
+	auto appsFound = appsFoundSnapshot.Get();
+	for (auto& app : *appsFound) {
 		if (TerminateProcess(app.second.process, 0)) {
 			std::cout << "process terminated" << std::endl;
 		}
@@ -97,7 +98,8 @@ void Processes::TermenaiteProcess()
 
 void Processes::TermenaiteProcess(std::string process)
 {
-	auto app = appsFound[std::wstring(process.begin(), process.end())];
+	auto appsFound = appsFoundSnapshot.Get();
+	auto app = (*appsFound)[std::wstring(process.begin(), process.end())];
 	if (app.process) {
 		if (TerminateProcess(app.process, 0)) {
 			std::cout << "process terminated" << std::endl;

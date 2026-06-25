@@ -287,6 +287,7 @@ void Window::MainWindow()
 				if (blockedAppText[0] != '\0') {
 					{
 						std::string text = blockedAppText;
+						pipe.WriteMessage(AppNameSearchMessage(text));
 						config::appsSearching.insert(std::wstring(text.begin(), text.end()));
 					}
 				}
@@ -319,14 +320,22 @@ void Window::MainWindow()
 				ImGui::TableSetupColumn("PID");
 				ImGui::TableSetupColumn("Uptime");
 
-				std::map<std::wstring, AppFound> apps;
+				//std::map<std::wstring, AppFound> apps;
+				
 				{
-					// TODO : named pipe from here ,get apps found
-					//apps = appsFound;
+					// TODO : add mutex later
+					static int appsFoundCount = 0;
+					if (config::appsFound.size() > appsFoundCount) {
+
+						apps = config::appsFound;
+						appsFoundCount = apps.size();
+					}
 				}
 
 				for (auto& app : apps) {
 					ImGui::TableNextRow();
+
+					//std::wcout << app.second.name.c_str() << std::endl;
 
 					ImGui::TableSetColumnIndex(0);
 					ImGui::Text("%s", std::string(app.second.name.begin(),app.second.name.end()).c_str());
