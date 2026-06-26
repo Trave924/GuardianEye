@@ -1,6 +1,37 @@
 #include <pch.h>
 #include "Processes/Processes.h"
 
+std::unordered_set<std::wstring> protectedProcesses = {
+	L"System", L"Registry", L"smss.exe", L"csrss.exe", L"wininit.exe", L"winlogon.exe",
+	L"services.exe", L"lsass.exe", L"lsm.exe", L"svchost.exe", L"fontdrvhost.exe",
+	L"dwm.exe", L"conhost.exe", L"sihost.exe", L"taskhostw.exe", L"RuntimeBroker.exe",
+	L"SearchHost.exe", L"ShellExperienceHost.exe", L"StartMenuExperienceHost.exe",
+	L"ApplicationFrameHost.exe", L"TextInputHost.exe", L"explorer.exe", L"dllhost.exe",
+	L"ctfmon.exe", L"userinit.exe", L"LogonUI.exe", L"SecurityHealthService.exe",
+	L"SecurityHealthHost.exe", L"MsMpEng.exe", L"NisSrv.exe",
+	L"MpDefenderCoreService.exe", L"MpCmdRun.exe", L"smartscreen.exe",
+	L"CredentialUIBroker.exe", L"consent.exe", L"dns.exe", L"dhcpcsvc.dll",
+	L"WlanSvc", L"wlansvc.exe", L"netprofm.dll", L"NetworkConnectionFlow.exe",
+	L"rasman.dll", L"iphlpsvc.dll", L"winhttp.dll", L"wuauclt.exe",
+	L"TiWorker.exe", L"TrustedInstaller.exe", L"MoUsoCoreWorker.exe",
+	L"UsoClient.exe", L"msiexec.exe", L"sc.exe", L"taskkill.exe",
+	L"taskmgr.exe", L"wmic.exe", L"regedit.exe", L"reg.exe",
+	L"gpupdate.exe", L"gpedit.msc", L"secedit.exe", L"cmd.exe",
+	L"powershell.exe", L"pwsh.exe", L"wscript.exe", L"cscript.exe",
+	L"mshta.exe", L"rundll32.exe", L"audiodg.exe", L"WUDFHost.exe",
+	L"spoolsv.exe", L"MemCompression", L"System Idle Process",
+	L"ProcessHacker.exe", L"procexp.exe", L"procmon.exe",
+	L"autoruns.exe", L"handle.exe", L"x64dbg.exe", L"x32dbg.exe",
+	L"ollydbg.exe", L"ida64.exe", L"ida.exe", L"windbg.exe",
+	L"wlanext.exe",L"dasHost.exe",L"SearchIndexer.exe",
+	L"SearchApp.exe",L"UserOOBEBroker.exe",L"SearchProtocolHost.exe",L"SearchFilterHost.exe",L"WmiPrvSE.exe",L"WindowsTerminal.exe",
+	L"OpenConsole.exe",L"Taskmgr.exe",L"msvsmon.exe",L"VsDebugConsole.exe",L"MSBuild.exe",L"devenv.exe",L"vshost.exe",
+	L"vcpkgsrv.exe",L"PerfWatson2.exe",L"Microsoft.ServiceHub.Controller.exe",L"ServiceHub.Host.dotnet.x64.exe",
+	L"ServiceHub.RoslynCodeAnalysisService.exe",L"cmd.exe",L"powershell.exe",L"pwsh.exe",L"regedit.exe",
+	L"reg.exe",L"taskmgr.exe",L"taskkill.exe",L"wmic.exe",L"WindowsTerminal.exe",L"OpenConsole.exe",
+	L"mmc.exe",L"control.exe",L"fodhelper.exe",L"eventvwr.exe"
+};
+
 Processes::Processes()
 {
 	
@@ -21,42 +52,63 @@ void Processes::FindProcess()
 		return;
 	}
 
-	auto appsFound = appsFoundSnapshot.Get();
+	auto appsListed = appsListedSnapshot.Get();
 	{
 		std::lock_guard<std::mutex>lock(appsMutex);
 		std::set<std::wstring> apps;
-		for (auto& app : *appsFound) {
+		for (auto& app : *appsListed) {
 			apps.insert(app.first);
 		}
 		config::appsFound = apps;
 	}
 
-	for (auto& app : *appsFound) {
+	for (auto& app : *appsListed) {
 		app.second.isOpen = false;
 	}
+
+	uint64_t newSignature = 0x9e3779b97f4a7c15ULL;
+	//std::unordered_set<std::wstring> newApps;
+	std::set<std::wstring> newApps;
+
 
 	int n = 0;
 	do {
 		n++;
+		std::wstring procName = pe32.szExeFile;
+		auto pid = pe32.th32ProcessID;
+
+		if (protectedProcesses.contains(procName)) {
+			continue;
+		}
+
+		newSignature ^= pid;
+		newSignature *= 1099511628211ULL;
+
+		newApps.insert(procName);
+
+		//appsFoundSnapshot.Insert(procName);
+
+		//std::wcout << procName << std::endl;
 
 		for (auto& app : config::appsSearching) {
 			if (app == L"AppsLocker.exe") {
 				continue;
 			}
 
-			if (std::wstring(pe32.szExeFile).find(app) != std::wstring::npos) {
-				auto process = OpenProcess(PROCESS_ALL_ACCESS, FALSE, pe32.th32ProcessID);
+			if (procName.find(app) != std::wstring::npos) {
+				auto process = OpenProcess(PROCESS_TERMINATE, FALSE, pe32.th32ProcessID);
 				if (process == NULL) {
-					(*appsFound).erase(app);
+					(*appsListed).erase(app);
 					continue;
 				}
+
 				{
 					//std::lock_guard<std::mutex>lock(processMutex);
-					if (!(*appsFound).contains(app)) {
-						appsFoundSnapshot.Insert(app,AppFound(app, process, pe32.th32ProcessID, timer.Tick));
+					if (!(*appsListed).contains(app)) {
+						appsListedSnapshot.Insert(app,AppFound(app, process, pe32.th32ProcessID, timer.Tick));
 					}
 					else {
-						(*appsFound)[app].isOpen = true;
+						(*appsListed)[app].isOpen = true;
 					}
 				}
 			}
@@ -66,13 +118,13 @@ void Processes::FindProcess()
 		
 	} while (Process32Next(snapShot, &pe32));
 
-	for (auto it = (*appsFound).begin(); it != (*appsFound).end(); )
+	for (auto it = (*appsListed).begin(); it != (*appsListed).end(); )
 	{
 		if (!it->second.isOpen)
 		{
 			CloseHandle(it->second.process);
 
-			it = (*appsFound).erase(it);
+			it = (*appsListed).erase(it);
 		}
 		else
 		{
@@ -80,13 +132,18 @@ void Processes::FindProcess()
 		}
 	}
 
+	if (lastSignature != newSignature) {
+		appsFoundSnapshot.Publish(std::move(newApps));
+		lastSignature = newSignature;
+	}
+
 	CloseHandle(snapShot);
 }
 
 void Processes::TermenaiteProcess()
 {
-	auto appsFound = appsFoundSnapshot.Get();
-	for (auto& app : *appsFound) {
+	auto appsListed = appsListedSnapshot.Get();
+	for (auto& app : *appsListed) {
 		if (TerminateProcess(app.second.process, 0)) {
 			std::cout << "process terminated" << std::endl;
 		}
@@ -98,8 +155,8 @@ void Processes::TermenaiteProcess()
 
 void Processes::TermenaiteProcess(std::string process)
 {
-	auto appsFound = appsFoundSnapshot.Get();
-	auto app = (*appsFound)[std::wstring(process.begin(), process.end())];
+	auto appsListed = appsListedSnapshot.Get();
+	auto app = (*appsListed)[std::wstring(process.begin(), process.end())];
 	if (app.process) {
 		if (TerminateProcess(app.process, 0)) {
 			std::cout << "process terminated" << std::endl;
@@ -113,6 +170,7 @@ void Processes::TermenaiteProcess(std::string process)
 
 void Processes::Start()
 {
+	//appsFound = *appsFoundSnapshot.Get();
 	Update();
 }
 

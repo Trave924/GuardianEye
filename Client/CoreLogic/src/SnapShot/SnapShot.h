@@ -12,7 +12,7 @@ public:
 	}
 	~SnapshotSet() = default;
 
-	const std::shared_ptr<std::set<T>>& Get() const {
+	std::shared_ptr<std::set<T>> Get() const {
 		return data.load();
 	}
 
@@ -21,6 +21,12 @@ public:
 		auto newData = std::make_shared<std::set<T>>(*old);
 		newData->insert(value);
 		data.store(newData);
+		version++;
+	}
+
+	void Publish(std::set<T>&& newData) {
+		auto ptr = std::make_shared<std::set<T>>(std::move(newData));
+		data.store(ptr);
 		version++;
 	}
 
@@ -38,7 +44,7 @@ public:
 	}
 	~SnapshotMap() = default;
 
-	const std::shared_ptr<std::map<HASH, T>>& Get() const {
+	std::shared_ptr<std::map<HASH, T>> Get() const {
 		return data.load();
 	}
 
@@ -49,12 +55,6 @@ public:
 		data.store(newData);
 		version++;
 	}
-
-	/*void ModifyObject(const Hash& hash, Args... args) {
-		auto old = data.load();
-		auto newData = std::shared_ptr<std::map<HASH, T>>(*old);
-		newData[hash].
-	}*/
 
 	int Version() const { return version.load(); }
 };

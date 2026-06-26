@@ -1,5 +1,6 @@
 #pragma once
 #include "pch.h"
+#include <Snapshot/Snapshot.h>
 
 struct AppFound {
 	std::wstring name;
@@ -19,7 +20,9 @@ namespace config {
 	extern bool mainWindowOpen;
 
 	extern std::set<std::wstring> appsSearching;
-	extern std::unordered_map<int, AppFound> appsFound;
+	extern std::unordered_map<int, AppFound> appsListed;
+	//extern std::set<std::wstring> appsFound;
+	extern SnapshotSet<std::wstring> appsFoundSnapshot;
 	extern int fps;
 	extern bool captureScreen;
 	extern bool terminateApps;

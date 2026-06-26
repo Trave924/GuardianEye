@@ -8,7 +8,9 @@ namespace config {
 	bool mainWindowOpen = true;
 
 	std::set<std::wstring> appsSearching;
-	std::unordered_map<int, AppFound> appsFound;
+	std::unordered_map<int, AppFound> appsListed;
+	//std::set<std::wstring> appsFound;
+	SnapshotSet<std::wstring> appsFoundSnapshot;
 	int fps = 1;
 	bool captureScreen = true;
 	bool terminateApps = false;

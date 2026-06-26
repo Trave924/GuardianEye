@@ -46,6 +46,8 @@ class Window {
 
 	int appsCount = 0;
 	std::unordered_map<int ,AppFound> apps;
+	std::shared_ptr<std::set<std::wstring>> appsFound;
+	std::mutex pipeMutex;
 
 	void WindowCreate();
 	void HandleMessages();

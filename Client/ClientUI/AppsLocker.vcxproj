@@ -383,6 +383,7 @@
     <ClInclude Include="src\Config\config.h" />
     <ClInclude Include="src\pch.h" />
     <ClInclude Include="src\Pipes\Pipes.h" />
+    <ClInclude Include="src\Snapshot\Snapshot.h" />
     <ClInclude Include="src\Time\timer.h" />
     <ClInclude Include="src\Window\Window.h" />
   </ItemGroup>

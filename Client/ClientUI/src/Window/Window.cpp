@@ -93,6 +93,7 @@ void Window::WindowCreate()
 	pSwap->GetBuffer(0, __uuidof(ID3D11Resource), (void**)&pBackBuffer);
 	pDevice->CreateRenderTargetView(pBackBuffer, nullptr, &pTarget);
 	pBackBuffer->Release();
+
 }
 
 void Window::HandleMessages()
@@ -169,8 +170,16 @@ Window::Window(HINSTANCE& hInstance, int cmdShow)
 		pipeConnected = true;
 		pipeThread = std::thread([&]() {pipe.ReadMessage(); });
 	}
+
+	{
+		std::lock_guard<std::mutex>lock(pipeMutex);
+		appsFound = config::appsFoundSnapshot.Get();
+	}
+
 	Sleep(3);
 	CreateTextures();
+
+	
 }
 
 Window::~Window()
@@ -229,6 +238,22 @@ void Window::Update()
 			}
 
 			lastTick = timer.Tick;
+		}
+
+		static int appsFoundVersion = 0;
+		int newAppsFoundVersion = 0;
+		{
+			std::lock_guard<std::mutex>lock(pipeMutex);
+			newAppsFoundVersion = config::appsFoundSnapshot.Version();
+		}
+		if (appsFoundVersion != newAppsFoundVersion) {
+			std::cout << "found app" << std::endl;
+			{
+				std::lock_guard<std::mutex>lock(pipeMutex);
+				appsFound = config::appsFoundSnapshot.Get();
+			}
+			
+			appsFoundVersion = newAppsFoundVersion;
 		}
 
 		SendFps();
@@ -309,7 +334,17 @@ void Window::MainWindow()
 			ImGui::PushStyleColor(ImGuiCol_TableRowBg, ImVec4(0.24f, 0.64f, 0.77f, 1.0f));
 			ImGui::PushStyleColor(ImGuiCol_TableRowBgAlt, ImVec4(0.07f, 0.58f, 0.74f, 1.0f));
 
-			if (ImGui::BeginTable("foundAppsTable", 3,
+			if (appsFound.get() != nullptr) {
+				//(*appsFound).size();
+				for (auto& app : (*appsFound)) {
+					auto name = std::string(app.begin(),app.end());
+					//std::wcout << "found app " << app.c_str() << std::endl;
+					ImGui::Text("%s", name.c_str());
+				}
+			}
+			
+
+			if (ImGui::BeginTable("listedAppsTable", 3,
 				ImGuiTableFlags_Borders |
 				ImGuiTableFlags_RowBg |
 				ImGuiTableFlags_Resizable |
@@ -324,11 +359,11 @@ void Window::MainWindow()
 				
 				{
 					// TODO : add mutex later
-					static int appsFoundCount = 0;
-					if (config::appsFound.size() > appsFoundCount) {
+					static int appsListedCount = 0;
+					if (config::appsListed.size() > appsListedCount) {
 
-						apps = config::appsFound;
-						appsFoundCount = apps.size();
+						apps = config::appsListed;
+						appsListedCount = apps.size();
 					}
 				}
 

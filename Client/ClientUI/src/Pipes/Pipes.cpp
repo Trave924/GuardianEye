@@ -109,13 +109,22 @@ void PipesHandler::ReadMessage()
 
 			{
 				std::lock_guard<std::mutex>lock(pipeMutex);
-				config::appsFound[app.PID] = app;
+				config::appsListed[app.PID] = app;
 			}
 
-			std::cout << app.isOpen << std::endl;
+			/*std::cout << app.isOpen << std::endl;
 			std::wcout << app.name.c_str() << std::endl;
 			std::cout << app.PID << std::endl;
-			std::cout << app.timeStarted << std::endl;
+			std::cout << app.timeStarted << std::endl;*/
+			break;
+		}
+		case MT_SETTINGS_APP_NAME: {
+			std::cout << "received settings app name msg" << std::endl;
+			auto name = ReadWideString(msg.payload, offset);
+			{
+				std::lock_guard<std::mutex>lock(pipeMutex);
+				config::appsFoundSnapshot.Insert(name);
+			}
 			break;
 		}
 		default:

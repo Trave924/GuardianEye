@@ -17,6 +17,7 @@ enum VarType : uint8_t {
 	VAT_INT,
 	VAT_FLOAT,
 	VAT_STRING,
+	VAT_WSTRING,
 	VAT_BUFFER,
 	VAT_ARRAY,
 	VAT_SET_STRING,
@@ -163,6 +164,14 @@ inline Message AppNameSearchMessage(std::string& name) {
 	return msg;
 }
 
+inline Message AppFoundName(std::wstring& name) {
+	Message msg;
+	WriteWideString(msg.payload, name);
+
+	msg.header.size = msg.payload.size();
+	msg.header.msgType = MT_SETTINGS_APP_NAME;
+	msg.header.type = VAT_WSTRING;
+}
 
 class PipesHandler {
 	//OVERLAPPED write = {};
@@ -171,6 +180,7 @@ class PipesHandler {
 	HANDLE pipeWriter;
 	HANDLE pipeReader;
 	std::mutex pipeMutex;
+
 public:
 	PipesHandler() = default;
 	~PipesHandler() = default;

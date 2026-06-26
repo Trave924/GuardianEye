@@ -18,7 +18,11 @@ protected:
 	std::set<std::wstring> appsSearching;
 	//std::map<std::wstring, HANDLE> appsFound;
 	//std::map<std::wstring, AppFound> appsFound;
-	SnapshotMap<const std::wstring,AppFound> appsFoundSnapshot;
+	SnapshotMap<const std::wstring,AppFound> appsListedSnapshot;
+	//SnapshotMap<const std::wstring, const std::wstring> appsFoundSnapshot;
+	SnapshotSet<std::wstring> appsFoundSnapshot;
+	std::set<std::wstring> appsFound;
+	uint64_t lastSignature = 0x9e3779b97f4a7c15ULL;
 
 	Time timer;
 
