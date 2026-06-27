@@ -7,8 +7,8 @@ namespace config {
 	extern std::atomic<bool> isRunning;
 	extern bool mainWindowOpen;
 
-	extern std::set<std::wstring> appsSearching;
-	extern std::set<std::wstring> appsFound;
+	extern std::unordered_set<std::wstring> appsSearching;
+	extern std::unordered_set<std::wstring> appsListed;
 	extern int fps;
 	extern bool captureScreen;
 	extern bool terminateApps;

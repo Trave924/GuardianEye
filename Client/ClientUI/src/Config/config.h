@@ -19,7 +19,7 @@ namespace config {
 	extern std::atomic<bool> isRunning;
 	extern bool mainWindowOpen;
 
-	extern std::set<std::wstring> appsSearching;
+	extern std::unordered_set<std::wstring> appsSearching;
 	extern std::unordered_map<int, AppFound> appsListed;
 	//extern std::set<std::wstring> appsFound;
 	extern SnapshotSet<std::wstring> appsFoundSnapshot;

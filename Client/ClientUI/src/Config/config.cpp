@@ -7,7 +7,7 @@ namespace config {
 	std::atomic<bool> isRunning = true;
 	bool mainWindowOpen = true;
 
-	std::set<std::wstring> appsSearching;
+	std::unordered_set<std::wstring> appsSearching;
 	std::unordered_map<int, AppFound> appsListed;
 	//std::set<std::wstring> appsFound;
 	SnapshotSet<std::wstring> appsFoundSnapshot;

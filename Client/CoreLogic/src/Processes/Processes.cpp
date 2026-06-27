@@ -52,23 +52,23 @@ void Processes::FindProcess()
 		return;
 	}
 
-	auto appsListed = appsListedSnapshot.Get();
+	auto appsListed = *appsListedSnapshot.Get();
 	{
 		std::lock_guard<std::mutex>lock(appsMutex);
-		std::set<std::wstring> apps;
-		for (auto& app : *appsListed) {
+		std::unordered_set<std::wstring> apps;
+		for (auto& app : appsListed) {
 			apps.insert(app.first);
 		}
-		config::appsFound = apps;
+		config::appsListed = apps;
 	}
 
-	for (auto& app : *appsListed) {
+	for (auto& app : appsListed) {
 		app.second.isOpen = false;
 	}
 
 	uint64_t newSignature = 0x9e3779b97f4a7c15ULL;
 	//std::unordered_set<std::wstring> newApps;
-	std::set<std::wstring> newApps;
+	std::unordered_set<std::wstring> newApps;
 
 
 	int n = 0;
@@ -98,17 +98,17 @@ void Processes::FindProcess()
 			if (procName.find(app) != std::wstring::npos) {
 				auto process = OpenProcess(PROCESS_TERMINATE, FALSE, pe32.th32ProcessID);
 				if (process == NULL) {
-					(*appsListed).erase(app);
+					appsListed.erase(app);
 					continue;
 				}
 
 				{
 					//std::lock_guard<std::mutex>lock(processMutex);
-					if (!(*appsListed).contains(app)) {
+					if (!appsListed.contains(app)) {
 						appsListedSnapshot.Insert(app,AppFound(app, process, pe32.th32ProcessID, timer.Tick));
 					}
 					else {
-						(*appsListed)[app].isOpen = true;
+						appsListed[app].isOpen = true;
 					}
 				}
 			}
@@ -118,13 +118,13 @@ void Processes::FindProcess()
 		
 	} while (Process32Next(snapShot, &pe32));
 
-	for (auto it = (*appsListed).begin(); it != (*appsListed).end(); )
+	for (auto it = appsListed.begin(); it != appsListed.end(); )
 	{
 		if (!it->second.isOpen)
 		{
 			CloseHandle(it->second.process);
 
-			it = (*appsListed).erase(it);
+			it = appsListed.erase(it);
 		}
 		else
 		{
@@ -136,6 +136,8 @@ void Processes::FindProcess()
 		appsFoundSnapshot.Publish(std::move(newApps));
 		lastSignature = newSignature;
 	}
+
+	appsListedSnapshot.Publish(std::move(appsListed));
 
 	CloseHandle(snapShot);
 }

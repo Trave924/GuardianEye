@@ -6,8 +6,8 @@ namespace config {
 	std::atomic<bool> isRunning = true;
 	bool mainWindowOpen = true;
 
-	std::set<std::wstring> appsSearching;
-	std::set<std::wstring> appsFound;
+	std::unordered_set<std::wstring> appsSearching;
+	std::unordered_set<std::wstring> appsListed;
 	int fps = 1;
 	bool captureScreen = true;
 	bool terminateApps = false;

@@ -14,6 +14,7 @@
 #include <set>
 #include <map>
 #include <unordered_map>
+#include <unordered_set>
 
 #include <d3d11.h>
 #include <d3d11_1.h>
