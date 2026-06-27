@@ -7,7 +7,7 @@ class SnapshotSet {
 	std::atomic<std::shared_ptr<std::unordered_set<T>>> data;
 public:
 
-	SnapshotSet(){
+	SnapshotSet() {
 		data.store(std::make_shared<std::unordered_set<T>>());
 	}
 	~SnapshotSet() = default;
@@ -36,28 +36,28 @@ public:
 template<typename HASH, typename T, typename... Args>
 class SnapshotMap {
 	std::atomic<int> version = 0;
-	std::atomic<std::shared_ptr<std::map<HASH,T>>> data;
+	std::atomic<std::shared_ptr<std::unordered_map<HASH, T>>> data;
 public:
 
 	SnapshotMap() {
-		data.store(std::make_shared<std::map<HASH, T>>());
+		data.store(std::make_shared<std::unordered_map<HASH, T>>());
 	}
 	~SnapshotMap() = default;
 
-	std::shared_ptr<std::map<HASH, T>> Get() const {
+	std::shared_ptr<std::unordered_map<HASH, T>> Get() const {
 		return data.load();
 	}
 
 	void Insert(const HASH& hash, const T& value) {
 		auto old = data.load();
-		auto newData = std::make_shared<std::map<HASH, T>>(*old);
+		auto newData = std::make_shared<std::unordered_map<HASH, T>>(*old);
 		(*newData)[hash] = value;
 		data.store(newData);
 		version++;
 	}
 
-	void Publish(std::map<HASH, T>&& newData) {
-		auto ptr = std::make_shared<std::map<HASH, T>>(std::move(newData));
+	void Publish(std::unordered_map<HASH, T>&& newData) {
+		auto ptr = std::make_shared<std::unordered_map<HASH, T>>(std::move(newData));
 		data.store(ptr);
 		version++;
 	}

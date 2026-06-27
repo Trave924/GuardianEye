@@ -46,6 +46,7 @@ class Window {
 
 	int appsCount = 0;
 	std::unordered_map<int ,AppFound> apps;
+	std::shared_ptr<std::unordered_map<int, AppFound>> appsListed;
 	std::shared_ptr<std::unordered_set<std::wstring>> appsFound;
 	std::mutex pipeMutex;
 
@@ -64,8 +65,21 @@ public:
 	void Update();
 	void Render();
 	void MainWindow();
-	void BuiltInStyle1();
 	void CanClick();
+	void HandlePipe();
+	void HandleResize();
+	void CreateRenderTarget();
+
+	void MainTab();
+	void AppsTab();
+	void ScreenTab();
+
+
+	void GetAppsListed();
+	void GetAppsFound();
+
+	void TableStyle();
+	void BuiltInStyle1();
 
 	static LRESULT CALLBACK winProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 };

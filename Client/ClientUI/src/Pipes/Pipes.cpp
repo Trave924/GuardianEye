@@ -93,10 +93,10 @@ void PipesHandler::ReadMessage()
 		size_t offset = 0;
 		switch ((int)msg.header.msgType) {
 		case MT_STATUS_RUNNING:
-			std::cout << "received status running msg" << std::endl;
+			//std::cout << "received status running msg" << std::endl;
 			break;
 		case MT_STATUS_TIME:
-			std::cout << "received status time msg" << std::endl;
+			//std::cout << "received status time msg" << std::endl;
 			break;
 		case MT_STATUS_APP: {
 			std::cout << "received status app msg" << std::endl;
@@ -109,17 +109,15 @@ void PipesHandler::ReadMessage()
 
 			{
 				std::lock_guard<std::mutex>lock(pipeMutex);
-				config::appsListed[app.PID] = app;
+				auto appsListed = *config::appsListedSnapshot.Get();
+				appsListed[app.PID] = app;
+
+				config::appsListedSnapshot.Publish(std::move(appsListed));
 			}
 
-			/*std::cout << app.isOpen << std::endl;
-			std::wcout << app.name.c_str() << std::endl;
-			std::cout << app.PID << std::endl;
-			std::cout << app.timeStarted << std::endl;*/
 			break;
 		}
 		case MT_SETTINGS_APP_NAME: {
-			std::cout << "received settings app name msg" << std::endl;
 			auto name = ReadWideString(msg.payload, offset);
 			{
 				std::lock_guard<std::mutex>lock(pipeMutex);
@@ -131,13 +129,6 @@ void PipesHandler::ReadMessage()
 			std::cout << "received unknown msg" << std::endl;
 			break;
 		}
-
-		/*std::cout << (int)msg.header.msgType << std::endl;
-		std::cout << msg.header.size << std::endl;
-		std::cout << (int)msg.header.type << std::endl;
-		std::cout << msg.data << std::endl;*/
-
-
 	}
 }
 

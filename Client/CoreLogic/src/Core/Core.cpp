@@ -178,7 +178,7 @@ void Core::ReadPackets()
 {
 	while (avcodec_receive_packet(ctx, pkt) == 0)
 	{
-		std::cout << "found packet" << std::endl;
+		//std::cout << "found packet" << std::endl;
 		//std::cout << pkt->size << std::endl;
 		mgr.socket.SendPacket(pkt->data, pkt->size);
 
@@ -349,9 +349,7 @@ void Core::Update()
 		static int appsListedVersion = 0;
 		if (appsListedSnapshot.Version() != appsListedVersion) {
 			appsListed = appsListedSnapshot.Get();
-			//std::cout << appsListedSnapshot.Version() << std::endl;
 			for (auto& app : *appsListed) {
-				std::wcout << app.second.name << std::endl;
 				pipeUI.WriteMessage(AppMessage(app.second));
 			}
 			appsListedVersion = appsListedSnapshot.Version();
@@ -360,9 +358,7 @@ void Core::Update()
 		static int appsFoundVersion = 0;
 		if (appsFoundSnapshot.Version() != appsFoundVersion) {
 			appsFound = appsFoundSnapshot.Get();
-			std::cout << appsFoundSnapshot.Version() << std::endl;
 			for (auto& app : *appsFound) {
-				//std::wcout << app << std::endl;
 				pipeUI.WriteMessage(AppFoundName(app));
 			}
 			appsFoundVersion = appsFoundSnapshot.Version();

@@ -76,7 +76,7 @@ class Core : public Processes {
 	std::thread pipeWriterUIThread;
 
 	int appsCount = 0;
-	std::shared_ptr<std::map<const std::wstring,AppFound>> appsListed;
+	std::shared_ptr<std::unordered_map<std::wstring,AppFound>> appsListed;
 	std::shared_ptr<std::unordered_set<std::wstring>> appsFound;
 
 	void ReadMainAdapter();

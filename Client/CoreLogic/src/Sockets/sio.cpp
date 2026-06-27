@@ -34,7 +34,6 @@ void SIO::Login()
 
 void SIO::SendPacket(uint8_t* frame,size_t size)
 {
-	std::cout << "send packet" << std::endl;
 	auto buffer = std::make_shared<std::string>(
 		reinterpret_cast<char*>(frame),
 		size

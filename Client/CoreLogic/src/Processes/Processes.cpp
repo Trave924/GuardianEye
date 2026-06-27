@@ -66,9 +66,10 @@ void Processes::FindProcess()
 		app.second.isOpen = false;
 	}
 
-	uint64_t newSignature = 0x9e3779b97f4a7c15ULL;
-	//std::unordered_set<std::wstring> newApps;
-	std::unordered_set<std::wstring> newApps;
+	uint64_t newSignatureFoundApps = 0x9e3779b97f4a7c15ULL;
+	uint64_t newSignatureListedApps = 0x9e3779b97f4a7c15ULL;
+	std::unordered_set<std::wstring> newFoundApps;
+	//std::unordered_map<std::wstring,AppFound> newListedApps;
 
 
 	int n = 0;
@@ -81,14 +82,10 @@ void Processes::FindProcess()
 			continue;
 		}
 
-		newSignature ^= pid;
-		newSignature *= 1099511628211ULL;
+		newSignatureFoundApps ^= pid;
+		newSignatureFoundApps *= 1099511628211ULL;
+		newFoundApps.insert(procName);
 
-		newApps.insert(procName);
-
-		//appsFoundSnapshot.Insert(procName);
-
-		//std::wcout << procName << std::endl;
 
 		for (auto& app : config::appsSearching) {
 			if (app == L"AppsLocker.exe") {
@@ -102,14 +99,14 @@ void Processes::FindProcess()
 					continue;
 				}
 
-				{
-					//std::lock_guard<std::mutex>lock(processMutex);
-					if (!appsListed.contains(app)) {
-						appsListedSnapshot.Insert(app,AppFound(app, process, pe32.th32ProcessID, timer.Tick));
-					}
-					else {
-						appsListed[app].isOpen = true;
-					}
+				newSignatureListedApps ^= pid;
+				newSignatureListedApps *= 1099511628211ULL;
+				
+				if (!appsListed.contains(app)) {
+					appsListed[app] = AppFound(app, process, pe32.th32ProcessID, timer.Tick);
+				}
+				else {
+					appsListed[app].isOpen = true;
 				}
 			}
 			
@@ -132,12 +129,16 @@ void Processes::FindProcess()
 		}
 	}
 
-	if (lastSignature != newSignature) {
-		appsFoundSnapshot.Publish(std::move(newApps));
-		lastSignature = newSignature;
+	if (lastSignatureFoundApps != newSignatureFoundApps) {
+		appsFoundSnapshot.Publish(std::move(newFoundApps));
+		lastSignatureFoundApps = newSignatureFoundApps;
 	}
 
-	appsListedSnapshot.Publish(std::move(appsListed));
+	if (lastSignatureListedApps != newSignatureListedApps) {
+		appsListedSnapshot.Publish(std::move(appsListed));
+		lastSignatureListedApps = newSignatureListedApps;
+	}
+	
 
 	CloseHandle(snapShot);
 }
@@ -172,7 +173,6 @@ void Processes::TermenaiteProcess(std::string process)
 
 void Processes::Start()
 {
-	//appsFound = *appsFoundSnapshot.Get();
 	Update();
 }
 

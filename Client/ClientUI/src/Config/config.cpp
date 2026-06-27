@@ -2,14 +2,15 @@
 #include "config.h"
 
 namespace config {
-	int WINDOW_X = 0, WINDOW_Y = 0, WINDOW_W = 600, WINDOW_H = 400, SCREEN_W = GetSystemMetrics(SM_CXSCREEN), SCREEN_H = GetSystemMetrics(SM_CYSCREEN);
+	int WINDOW_X = 0, WINDOW_Y = 0, WINDOW_W = 800, WINDOW_H = 600, SCREEN_W = GetSystemMetrics(SM_CXSCREEN), SCREEN_H = GetSystemMetrics(SM_CYSCREEN);
 	int FULL_WINDOW_X = 800, FULL_WINDOW_Y = 600;
 	std::atomic<bool> isRunning = true;
 	bool mainWindowOpen = true;
 
 	std::unordered_set<std::wstring> appsSearching;
-	std::unordered_map<int, AppFound> appsListed;
+	//std::unordered_map<int, AppFound> appsListed;
 	//std::set<std::wstring> appsFound;
+	SnapshotMap<int, AppFound> appsListedSnapshot;
 	SnapshotSet<std::wstring> appsFoundSnapshot;
 	int fps = 1;
 	bool captureScreen = true;

@@ -20,8 +20,9 @@ namespace config {
 	extern bool mainWindowOpen;
 
 	extern std::unordered_set<std::wstring> appsSearching;
-	extern std::unordered_map<int, AppFound> appsListed;
+	//extern std::unordered_map<int, AppFound> appsListed;
 	//extern std::set<std::wstring> appsFound;
+	extern SnapshotMap<int, AppFound> appsListedSnapshot;
 	extern SnapshotSet<std::wstring> appsFoundSnapshot;
 	extern int fps;
 	extern bool captureScreen;

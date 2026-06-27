@@ -2,6 +2,8 @@
 #include "Window.h"
 #include <imgui_styles/imgui_spectrum.h>
 
+int resize_W = 0, resize_H = 0;
+
 using namespace ImGui;
 IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
 LRESULT Window::winProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
@@ -11,6 +13,13 @@ LRESULT Window::winProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 	}
 
 	switch (uMsg) {
+	case WM_SIZE:
+		if (wParam == SIZE_MINIMIZED)
+			return 0;
+		resize_W = (UINT)LOWORD(lParam);
+		resize_H = (UINT)HIWORD(lParam);
+		
+		return 0;
 	case WM_CLOSE:
 		PostQuitMessage(0);
 		break;
@@ -89,10 +98,12 @@ void Window::WindowCreate()
 	baseDevice->Release();
 	baseContext->Release();
 
-	ID3D11Resource* pBackBuffer = nullptr;
+	/*ID3D11Resource* pBackBuffer = nullptr;
 	pSwap->GetBuffer(0, __uuidof(ID3D11Resource), (void**)&pBackBuffer);
 	pDevice->CreateRenderTargetView(pBackBuffer, nullptr, &pTarget);
-	pBackBuffer->Release();
+	pBackBuffer->Release();*/
+
+	CreateRenderTarget();
 
 }
 
@@ -174,6 +185,7 @@ Window::Window(HINSTANCE& hInstance, int cmdShow)
 	{
 		std::lock_guard<std::mutex>lock(pipeMutex);
 		appsFound = config::appsFoundSnapshot.Get();
+		appsListed = config::appsListedSnapshot.Get();
 	}
 
 	Sleep(3);
@@ -216,45 +228,12 @@ void Window::Update()
 	while (config::isRunning) {
 		HandleMessages();
 		timer.Update();
-		static double lastTick = 0;
 
-		/*if (!pipe.CheckPipe()) {
-			config::isRunning = false;
-		}*/
-
-		if (timer.Tick - lastTick > 1.f) {
-			if (pipe.CheckPipe()) {
-				pipe.WriteMessage(RunningStatusMessage());
-			}
-
-			if (!pipeConnected) {
-				if (pipe.CheckPipe()) {
-					pipeConnected = true;
-					pipeThread = std::thread([&]() { pipe.ReadMessage(); });
-				}
-			}
-			if (!pipe.CheckPipe()) {
-				pipeConnected = false;
-			}
-
-			lastTick = timer.Tick;
-		}
-
-		static int appsFoundVersion = 0;
-		int newAppsFoundVersion = 0;
-		{
-			std::lock_guard<std::mutex>lock(pipeMutex);
-			newAppsFoundVersion = config::appsFoundSnapshot.Version();
-		}
-		if (appsFoundVersion != newAppsFoundVersion) {
-			std::cout << "found app" << std::endl;
-			{
-				std::lock_guard<std::mutex>lock(pipeMutex);
-				appsFound = config::appsFoundSnapshot.Get();
-			}
-			
-			appsFoundVersion = newAppsFoundVersion;
-		}
+		HandleResize();
+		HandlePipe();
+		
+		GetAppsListed();
+		GetAppsFound();
 
 		SendFps();
 
@@ -297,121 +276,12 @@ void Window::MainWindow()
 	
 
 	ImGui::SetNextWindowSize({ 600.f,400.f});
-	ImGui::Begin("##main_window", &config::mainWindowOpen);
+	ImGui::Begin("##main_window", &config::mainWindowOpen, ImGuiWindowFlags_NoSavedSettings);
 	
 	if (ImGui::BeginTabBar("##tabBar")) {
-		if (ImGui::BeginTabItem("main")) {
-			ImGui::Text("Block Apps");
-
-			static char blockedAppText[128] = "app.exe";
-			ImGui::InputTextMultiline("##block_apps", blockedAppText, sizeof(blockedAppText), { 200,40 }, ImGuiInputTextFlags_CharsNoBlank);
-			
-
-			ImGui::SameLine();
-			if (ImGui::Button("Add", { 60.f,40.f })) {
-				if (blockedAppText[0] != '\0') {
-					{
-						std::string text = blockedAppText;
-						pipe.WriteMessage(AppNameSearchMessage(text));
-						config::appsSearching.insert(std::wstring(text.begin(), text.end()));
-					}
-				}
-			}
-
-			ImGui::Spacing();
-			ImGui::Checkbox("Terminate Blocked Apps", &config::terminateApps);
-
-			ImGui::Text("Found Apps");
-
-			ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(10, 8));
-			ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(6, 4));
-			ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(8, 6));
-
-			ImGui::PushStyleColor(ImGuiCol_TableHeaderBg, ImVec4(0.15f, 0.15f, 0.17f, 1.0f));
-			ImGui::PushStyleColor(ImGuiCol_TableBorderStrong, ImVec4(0.25f, 0.25f, 0.28f, 1.0f));
-			ImGui::PushStyleColor(ImGuiCol_TableBorderLight, ImVec4(0.18f, 0.18f, 0.20f, 1.0f));
-
-			ImGui::PushStyleColor(ImGuiCol_TableRowBg, ImVec4(0.24f, 0.64f, 0.77f, 1.0f));
-			ImGui::PushStyleColor(ImGuiCol_TableRowBgAlt, ImVec4(0.07f, 0.58f, 0.74f, 1.0f));
-
-			if (appsFound.get() != nullptr) {
-				//(*appsFound).size();
-				for (auto& app : (*appsFound)) {
-					auto name = std::string(app.begin(),app.end());
-					//std::wcout << "found app " << app.c_str() << std::endl;
-					ImGui::Text("%s", name.c_str());
-				}
-			}
-			
-
-			if (ImGui::BeginTable("listedAppsTable", 3,
-				ImGuiTableFlags_Borders |
-				ImGuiTableFlags_RowBg |
-				ImGuiTableFlags_Resizable |
-				ImGuiTableFlags_ScrollY |
-				ImGuiTableFlags_SizingStretchProp)) {
-
-				ImGui::TableSetupColumn("Name");
-				ImGui::TableSetupColumn("PID");
-				ImGui::TableSetupColumn("Uptime");
-
-				//std::map<std::wstring, AppFound> apps;
-				
-				{
-					// TODO : add mutex later
-					static int appsListedCount = 0;
-					if (config::appsListed.size() > appsListedCount) {
-
-						apps = config::appsListed;
-						appsListedCount = apps.size();
-					}
-				}
-
-				for (auto& app : apps) {
-					ImGui::TableNextRow();
-
-					//std::wcout << app.second.name.c_str() << std::endl;
-
-					ImGui::TableSetColumnIndex(0);
-					ImGui::Text("%s", std::string(app.second.name.begin(),app.second.name.end()).c_str());
-
-					ImGui::TableSetColumnIndex(1);
-					ImGui::Text("%d", app.second.PID);
-
-					ImGui::TableSetColumnIndex(2);
-					ImGui::Text("%f", timer.Tick - app.second.timeStarted);
-
-				}
-
-				ImGui::EndTable();
-			}
-
-			ImGui::PopStyleColor(5);
-			ImGui::PopStyleVar(3);
-
-			
-
-			ImGui::EndTabItem();
-		}
-
-
-
-		if (ImGui::BeginTabItem("screen")) {
-
-			ImGui::Checkbox("Screen Capture", &config::captureScreen);
-			ImGui::SliderInt("FPS", &config::fps,1,60);
-
-			if (!srv)
-			{
-				pDevice->CreateShaderResourceView(renderTex, nullptr, &srv);
-			}
-
-			if (srv && config::captureScreen) {
-				ImGui::Image((ImTextureID)srv, ImVec2(400, 200));
-			}
-
-			ImGui::EndTabItem();
-		}
+		MainTab();
+		AppsTab();
+		ScreenTab();
 
 		ImGui::EndTabBar();
 	}
@@ -439,6 +309,220 @@ void Window::CanClick()
 		ex |= WS_EX_TRANSPARENT;
 
 	SetWindowLongPtr(window, GWL_EXSTYLE, ex);
+}
+
+void Window::HandlePipe()
+{
+	static double lastTick = 0;
+
+	if (timer.Tick - lastTick > 1.f) {
+		if (pipe.CheckPipe()) {
+			pipe.WriteMessage(RunningStatusMessage());
+		}
+
+		if (!pipeConnected) {
+			if (pipe.CheckPipe()) {
+				pipeConnected = true;
+				pipeThread = std::thread([&]() { pipe.ReadMessage(); });
+			}
+		}
+		if (!pipe.CheckPipe()) {
+			pipeConnected = false;
+		}
+
+		lastTick = timer.Tick;
+	}
+}
+
+void Window::HandleResize()
+{
+	if (resize_W != 0 || resize_H != 0) {
+		if (pTarget) { pTarget->Release(); pTarget = nullptr; }
+		pSwap->ResizeBuffers(0, resize_W, resize_H, DXGI_FORMAT_UNKNOWN, 0);
+
+		resize_W = 0; resize_H = 0;
+
+		CreateRenderTarget();
+	}
+}
+
+void Window::CreateRenderTarget()
+{
+	ID3D11Texture2D* buffer;
+	pSwap->GetBuffer(0, IID_PPV_ARGS(&buffer));
+	pDevice->CreateRenderTargetView(buffer, nullptr, &pTarget);
+	buffer->Release();
+}
+
+void Window::MainTab()
+{
+	if (ImGui::BeginTabItem("main")) {
+		ImGui::Text("Block Apps");
+
+		static char blockedAppText[128] = "app.exe";
+		ImGui::InputTextMultiline("##block_apps", blockedAppText, sizeof(blockedAppText), { 200,40 }, ImGuiInputTextFlags_CharsNoBlank);
+
+
+		ImGui::SameLine();
+		if (ImGui::Button("Add", { 60.f,40.f })) {
+			if (blockedAppText[0] != '\0') {
+				{
+					std::string text = blockedAppText;
+					pipe.WriteMessage(AppNameSearchMessage(text));
+					config::appsSearching.insert(std::wstring(text.begin(), text.end()));
+				}
+			}
+		}
+
+		ImGui::Spacing();
+		ImGui::Checkbox("Terminate Blocked Apps", &config::terminateApps);
+
+		ImGui::Text("Listed Apps");
+
+		TableStyle();
+
+
+		if (ImGui::BeginTable("listedAppsTable", 3,
+			ImGuiTableFlags_Borders |
+			ImGuiTableFlags_RowBg |
+			ImGuiTableFlags_Resizable |
+			ImGuiTableFlags_ScrollY |
+			ImGuiTableFlags_SizingStretchProp)) {
+
+			ImGui::TableSetupColumn("Name");
+			ImGui::TableSetupColumn("PID");
+			ImGui::TableSetupColumn("Uptime");
+
+
+			for (auto& app : *appsListed) {
+				ImGui::TableNextRow();
+
+				ImGui::TableSetColumnIndex(0);
+				ImGui::Text("%s", std::string(app.second.name.begin(), app.second.name.end()).c_str());
+
+				ImGui::TableSetColumnIndex(1);
+				ImGui::Text("%d", app.second.PID);
+
+				ImGui::TableSetColumnIndex(2);
+				ImGui::Text("%f", timer.Tick - app.second.timeStarted);
+
+			}
+
+			ImGui::EndTable();
+		}
+
+		ImGui::PopStyleColor(5);
+		ImGui::PopStyleVar(3);
+
+
+
+		ImGui::EndTabItem();
+	}
+}
+
+void Window::AppsTab()
+{
+	if (ImGui::BeginTabItem("Apps")) {	
+		ImGui::Text("Found Apps");
+		TableStyle();
+
+		
+		if (ImGui::BeginTable("FoundAppsTable", 1,
+			ImGuiTableFlags_Borders |
+			ImGuiTableFlags_RowBg |
+			ImGuiTableFlags_Resizable |
+			ImGuiTableFlags_ScrollY |
+			ImGuiTableFlags_SizingStretchProp)) {
+
+			ImGui::TableSetupColumn("Name");
+
+			for (auto& app : *appsFound) {
+				ImGui::TableNextRow();
+
+				ImGui::TableSetColumnIndex(0);
+				ImGui::Text("%s", std::string(app.begin(), app.end()).c_str());
+			}
+
+			ImGui::EndTable();
+		}
+
+		ImGui::PopStyleColor(5);
+		ImGui::PopStyleVar(3);
+
+
+
+		ImGui::EndTabItem();
+	}
+}
+
+void Window::ScreenTab()
+{
+	if (ImGui::BeginTabItem("screen")) {
+
+		ImGui::Checkbox("Screen Capture", &config::captureScreen);
+		ImGui::SliderInt("FPS", &config::fps, 1, 60);
+
+		if (!srv)
+		{
+			pDevice->CreateShaderResourceView(renderTex, nullptr, &srv);
+		}
+
+		if (srv && config::captureScreen) {
+			ImGui::Image((ImTextureID)srv, ImVec2(400, 200));
+		}
+
+		ImGui::EndTabItem();
+	}
+}
+
+void Window::GetAppsListed()
+{
+	static int appsListedVersion = 0;
+
+	int newAppsListedVersion = 0;
+	{
+		std::lock_guard<std::mutex>lock(pipeMutex);
+		newAppsListedVersion = config::appsListedSnapshot.Version();
+	}
+	if (newAppsListedVersion != appsListedVersion) {
+		{
+			std::lock_guard<std::mutex>lock(pipeMutex);
+			appsListed = config::appsListedSnapshot.Get();
+		}
+		appsListedVersion = newAppsListedVersion;
+	}
+}
+
+void Window::GetAppsFound()
+{
+	static int appsFoundVersion = 0;
+	int newAppsFoundVersion = 0;
+	{
+		std::lock_guard<std::mutex>lock(pipeMutex);
+		newAppsFoundVersion = config::appsFoundSnapshot.Version();
+	}
+	if (appsFoundVersion != newAppsFoundVersion) {
+		{
+			std::lock_guard<std::mutex>lock(pipeMutex);
+			appsFound = config::appsFoundSnapshot.Get();
+		}
+
+		appsFoundVersion = newAppsFoundVersion;
+	}
+}
+
+void Window::TableStyle()
+{
+	ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(10, 8));
+	ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(6, 4));
+	ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(8, 6));
+
+	ImGui::PushStyleColor(ImGuiCol_TableHeaderBg, ImVec4(0.15f, 0.15f, 0.17f, 1.0f));
+	ImGui::PushStyleColor(ImGuiCol_TableBorderStrong, ImVec4(0.25f, 0.25f, 0.28f, 1.0f));
+	ImGui::PushStyleColor(ImGuiCol_TableBorderLight, ImVec4(0.18f, 0.18f, 0.20f, 1.0f));
+
+	ImGui::PushStyleColor(ImGuiCol_TableRowBg, ImVec4(0.24f, 0.64f, 0.77f, 1.0f));
+	ImGui::PushStyleColor(ImGuiCol_TableRowBgAlt, ImVec4(0.07f, 0.58f, 0.74f, 1.0f));
 }
 
 void Window::BuiltInStyle1()
