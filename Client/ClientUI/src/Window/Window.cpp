@@ -368,8 +368,9 @@ void Window::MainTab()
 			if (blockedAppText[0] != '\0') {
 				{
 					std::string text = blockedAppText;
-					pipe.WriteMessage(AppNameSearchMessage(text));
-					config::appsSearching.insert(std::wstring(text.begin(), text.end()));
+					std::wstring wtext = std::wstring(text.begin(), text.end());
+					pipe.WriteMessage(AppNameSearchMessage(wtext));
+					config::appsSearching.insert(wtext);
 				}
 			}
 		}
@@ -396,16 +397,23 @@ void Window::MainTab()
 
 			for (auto& app : *appsListed) {
 				ImGui::TableNextRow();
+				static ImGuiSelectableFlags flags = ImGuiSelectableFlags_SpanAllColumns;
 
 				ImGui::TableSetColumnIndex(0);
-				ImGui::Text("%s", std::string(app.second.name.begin(), app.second.name.end()).c_str());
+				ImGui::Selectable(std::string(app.second.name.begin(), app.second.name.end()).c_str(), false, flags);
+				if (ImGui::IsItemClicked()) {
+					auto name = std::wstring(app.second.name.begin(), app.second.name.end());
+					std::wcout << name << std::endl;
+					pipe.WriteMessage(RemoveAppNameSearchMessage(name));
+				}
+				
+				//ImGui::Text("%s", std::string(app.second.name.begin(), app.second.name.end()).c_str());
 
 				ImGui::TableSetColumnIndex(1);
 				ImGui::Text("%d", app.second.PID);
 
 				ImGui::TableSetColumnIndex(2);
 				ImGui::Text("%f", timer.Tick - app.second.timeStarted);
-
 			}
 
 			ImGui::EndTable();
@@ -438,9 +446,14 @@ void Window::AppsTab()
 
 			for (auto& app : *appsFound) {
 				ImGui::TableNextRow();
-
 				ImGui::TableSetColumnIndex(0);
-				ImGui::Text("%s", std::string(app.begin(), app.end()).c_str());
+
+				static ImGuiSelectableFlags flags = ImGuiSelectableFlags_SpanAllColumns;
+				ImGui::Selectable(std::string(app.begin(), app.end()).c_str(), false, flags);
+				if (ImGui::IsItemClicked()) {
+					auto name = std::wstring(app.begin(), app.end());
+					pipe.WriteMessage(AppNameSearchMessage(name));
+				}
 			}
 
 			ImGui::EndTable();

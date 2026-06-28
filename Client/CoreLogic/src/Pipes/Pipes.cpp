@@ -91,8 +91,17 @@ void PipesHandler::Read()
 		}
 		case MT_SETTINGS_APP_NAME: {
 			std::cout << "received app searching name msg\n";
-			std::string data = ReadString(msg.payload, offset);
-			config::appsSearching.insert(std::wstring(data.begin(), data.end()));
+			std::wstring data = ReadWideString(msg.payload, offset);
+			config::appsSearching.insert(data);
+			break;
+		}
+		case MT_SETTINGS_REMOVE_APP_NAME: {
+			std::cout << "received remove app searching name msg\n";
+			std::wstring data = ReadWideString(msg.payload, offset);
+			config::appsSearching.erase(data);
+
+			WriteMessage(RemoveAppMessage(data));
+
 			break;
 		}
 		default:

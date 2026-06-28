@@ -46,7 +46,7 @@ class Window {
 
 	int appsCount = 0;
 	std::unordered_map<int ,AppFound> apps;
-	std::shared_ptr<std::unordered_map<int, AppFound>> appsListed;
+	std::shared_ptr<std::unordered_map<std::wstring, AppFound>> appsListed;
 	std::shared_ptr<std::unordered_set<std::wstring>> appsFound;
 	std::mutex pipeMutex;
 

@@ -82,9 +82,11 @@ void Processes::FindProcess()
 			continue;
 		}
 
-		newSignatureFoundApps ^= pid;
-		newSignatureFoundApps *= 1099511628211ULL;
-		newFoundApps.insert(procName);
+		if (!config::appsSearching.contains(procName)) {
+			newSignatureFoundApps ^= pid;
+			newSignatureFoundApps *= 1099511628211ULL;
+			newFoundApps.insert(procName);
+		}
 
 
 		for (auto& app : config::appsSearching) {

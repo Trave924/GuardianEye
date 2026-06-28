@@ -3,16 +3,6 @@
 #include <Config/config.h>
 
 
-enum MSG_TYPE : uint8_t {
-	MT_STATUS_RUNNING,
-	MT_STATUS_TIME,
-	MT_STATUS_APP,
-	MT_FRAME_HANDLE,
-	MT_PACKET_BUFFER,
-	MT_PACKET_FPS,
-	MT_SETTINGS_APP_NAME,
-};
-
 enum VarType : uint8_t {
 	VAT_BOOL,
 	VAT_INT,
@@ -170,6 +160,37 @@ inline Message AppFoundName(const std::wstring& name) {
 
 	msg.header.size = msg.payload.size();
 	msg.header.msgType = MT_SETTINGS_APP_NAME;
+	msg.header.type = VAT_WSTRING;
+
+	return msg;
+}
+inline Message vectorFinished(MSG_TYPE type) {
+	Message msg;
+	WriteData<bool>(msg.payload, 1);
+	msg.header.size = msg.payload.size();
+	msg.header.msgType = type;
+	msg.header.type = VAT_BOOL;
+
+	return msg;
+}
+
+inline Message RemoveAppNameSearchMessage(std::wstring& name) {
+	Message msg;
+	WriteWideString(msg.payload, name);
+
+	msg.header.size = msg.payload.size();
+	msg.header.msgType = MT_SETTINGS_REMOVE_APP_NAME;
+	msg.header.type = VAT_WSTRING;
+
+	return msg;
+}
+
+inline Message RemoveAppMessage(std::wstring& name) {
+	Message msg;
+	WriteWideString(msg.payload, name);
+
+	msg.header.size = msg.payload.size();
+	msg.header.msgType = MT_STATUS_APP_REMOVE;
 	msg.header.type = VAT_WSTRING;
 
 	return msg;

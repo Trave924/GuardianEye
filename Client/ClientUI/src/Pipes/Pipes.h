@@ -6,10 +6,12 @@ enum MSG_TYPE : uint8_t {
 	MT_STATUS_RUNNING,
 	MT_STATUS_TIME,
 	MT_STATUS_APP,
+	MT_STATUS_APP_REMOVE,
 	MT_FRAME_HANDLE,
 	MT_PACKET_BUFFER,
 	MT_PACKET_FPS,
 	MT_SETTINGS_APP_NAME,
+	MT_SETTINGS_REMOVE_APP_NAME,
 };
 
 enum VarType : uint8_t {
@@ -153,13 +155,13 @@ inline Message AppMessage(AppFound& app) {
 	return msg;
 }
 
-inline Message AppNameSearchMessage(std::string& name) {
+inline Message AppNameSearchMessage(std::wstring& name) {
 	Message msg;
-	WriteString(msg.payload, name);
+	WriteWideString(msg.payload, name);
 
 	msg.header.size = msg.payload.size();
 	msg.header.msgType = MT_SETTINGS_APP_NAME;
-	msg.header.type = VAT_STRING;
+	msg.header.type = VAT_WSTRING;
 
 	return msg;
 }
@@ -173,6 +175,36 @@ inline Message AppFoundName(std::wstring& name) {
 	msg.header.type = VAT_WSTRING;
 }
 
+inline Message vectorFinished(MSG_TYPE type) {
+	Message msg;
+	WriteData<bool>(msg.payload, true);
+	msg.header.size = msg.payload.size();
+	msg.header.msgType = type;
+	msg.header.type = VAT_BOOL;
+}
+
+inline Message RemoveAppNameSearchMessage(std::wstring& name) {
+	Message msg;
+	WriteWideString(msg.payload, name);
+
+	msg.header.size = msg.payload.size();
+	msg.header.msgType = MT_SETTINGS_REMOVE_APP_NAME;
+	msg.header.type = VAT_WSTRING;
+
+	return msg;
+}
+
+inline Message RemoveAppMessage(std::wstring& name) {
+	Message msg;
+	WriteWideString(msg.payload, name);
+
+	msg.header.size = msg.payload.size();
+	msg.header.msgType = MT_STATUS_APP_REMOVE;
+	msg.header.type = VAT_WSTRING;
+
+	return msg;
+}
+
 class PipesHandler {
 	//OVERLAPPED write = {};
 	//OVERLAPPED read = {};
@@ -180,6 +212,8 @@ class PipesHandler {
 	HANDLE pipeWriter;
 	HANDLE pipeReader;
 	std::mutex pipeMutex;
+
+	std::unordered_set<std::wstring> appsFound;
 
 public:
 	PipesHandler() = default;

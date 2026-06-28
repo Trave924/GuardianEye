@@ -110,7 +110,7 @@ void PipesHandler::ReadMessage()
 			{
 				std::lock_guard<std::mutex>lock(pipeMutex);
 				auto appsListed = *config::appsListedSnapshot.Get();
-				appsListed[app.PID] = app;
+				appsListed[app.name] = app;
 
 				config::appsListedSnapshot.Publish(std::move(appsListed));
 			}
@@ -118,10 +118,26 @@ void PipesHandler::ReadMessage()
 			break;
 		}
 		case MT_SETTINGS_APP_NAME: {
-			auto name = ReadWideString(msg.payload, offset);
+			if ((unsigned int)msg.header.type == VAT_BOOL) {
+				//std::cout << "vector finished" << std::endl;
+				{
+					std::lock_guard<std::mutex>lock(pipeMutex);
+					config::appsFoundSnapshot.Publish(std::move(appsFound));
+				}
+			}
+			else {
+				//std::cout << "received found app name msg" << std::endl;
+				auto name = ReadWideString(msg.payload, offset);
+				appsFound.insert(name);
+			}
+			break;
+		}
+		case MT_STATUS_APP_REMOVE: {
+			//std::cout << "received remove status app msg" << std::endl;
+			auto app = ReadWideString(msg.payload, offset);
 			{
 				std::lock_guard<std::mutex>lock(pipeMutex);
-				config::appsFoundSnapshot.Insert(name);
+				config::appsListedSnapshot.Erase(app);
 			}
 			break;
 		}

@@ -24,6 +24,14 @@ public:
 		version++;
 	}
 
+	void Erase(const T& value) {
+		auto old = data.load();
+		auto newData = std::make_shared<std::unordered_set<T>>(*old);
+		newData->erase(value);
+		data.store(newData);
+		version++;
+	}
+
 	void Publish(std::unordered_set<T>&& newData) {
 		auto ptr = std::make_shared<std::unordered_set<T>>(std::move(newData));
 		data.store(ptr);
@@ -52,6 +60,14 @@ public:
 		auto old = data.load();
 		auto newData = std::make_shared<std::unordered_map<HASH, T>>(*old);
 		(*newData)[hash] = value;
+		data.store(newData);
+		version++;
+	}
+
+	void Erase(const HASH& hash) {
+		auto old = data.load();
+		auto newData = std::make_shared<std::unordered_map<HASH, T>>(*old);
+		newData->erase(hash);
 		data.store(newData);
 		version++;
 	}

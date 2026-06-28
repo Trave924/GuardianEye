@@ -1,7 +1,6 @@
 #include "pch.h"
 #include "Core.h"
 
-
 void Core::ReadMainAdapter()
 {
 	if (CreateDXGIFactory1(__uuidof(IDXGIFactory1), (void**)&pFactory) == S_OK) {
@@ -361,6 +360,7 @@ void Core::Update()
 			for (auto& app : *appsFound) {
 				pipeUI.WriteMessage(AppFoundName(app));
 			}
+			pipeUI.WriteMessage(vectorFinished(MT_SETTINGS_APP_NAME));
 			appsFoundVersion = appsFoundSnapshot.Version();
 		}
 
