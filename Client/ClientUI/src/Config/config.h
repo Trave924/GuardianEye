@@ -29,4 +29,6 @@ namespace config {
 	extern bool terminateApps;
 
 	extern std::string url;
+
+	extern std::atomic<float> diffTime;
 }

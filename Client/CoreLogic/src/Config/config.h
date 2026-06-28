@@ -11,11 +11,12 @@ namespace config {
 	extern std::unordered_set<std::wstring> appsListed;
 	extern int fps;
 	extern bool captureScreen;
-	extern bool terminateApps;
+	extern std::atomic<bool> terminateApps;
 
 	extern std::string url;
 
 	extern const wchar_t* serviceName;
+	extern std::atomic<float> tick;
 }
 
 struct AppFound {
@@ -39,4 +40,5 @@ enum MSG_TYPE : uint8_t {
 	MT_PACKET_FPS,
 	MT_SETTINGS_APP_NAME,
 	MT_SETTINGS_REMOVE_APP_NAME,
+	MT_SETTINGS_TERMINATE,
 };

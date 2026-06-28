@@ -376,7 +376,9 @@ void Window::MainTab()
 		}
 
 		ImGui::Spacing();
-		ImGui::Checkbox("Terminate Blocked Apps", &config::terminateApps);
+		if (ImGui::Checkbox("Terminate Blocked Apps", &config::terminateApps)) {
+			pipe.WriteMessage(TerminateAppsButton(config::terminateApps));
+		}
 
 		ImGui::Text("Listed Apps");
 
@@ -413,7 +415,7 @@ void Window::MainTab()
 				ImGui::Text("%d", app.second.PID);
 
 				ImGui::TableSetColumnIndex(2);
-				ImGui::Text("%f", timer.Tick - app.second.timeStarted);
+				ImGui::Text("%f", config::diffTime.load() + timer.Tick - app.second.timeStarted);
 			}
 
 			ImGui::EndTable();

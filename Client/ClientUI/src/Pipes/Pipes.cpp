@@ -13,6 +13,7 @@ void PipesHandler::CreatePipe()
 	std::cout << "waiting for client to connect ..." << std::endl;
 	ConnectNamedPipe(pipeWriter, NULL);
 	std::cout << "Client connected\n";
+	WriteMessage(TimeStatusMessage(0.f));
 }
 
 void PipesHandler::ReadPipe()
@@ -95,9 +96,12 @@ void PipesHandler::ReadMessage()
 		case MT_STATUS_RUNNING:
 			//std::cout << "received status running msg" << std::endl;
 			break;
-		case MT_STATUS_TIME:
+		case MT_STATUS_TIME: {
 			//std::cout << "received status time msg" << std::endl;
+			auto tick = ReadData<float>(msg.payload, offset);
+			config::diffTime.store(tick);
 			break;
+		}	
 		case MT_STATUS_APP: {
 			std::cout << "received status app msg" << std::endl;
 			AppFound app;

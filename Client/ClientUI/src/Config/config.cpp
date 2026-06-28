@@ -17,4 +17,5 @@ namespace config {
 	bool terminateApps = false;
 
 	std::string url = "http://127.0.0.1:4000";
+	std::atomic<float> diffTime = 0.f;
 }

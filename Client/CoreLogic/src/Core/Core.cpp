@@ -223,7 +223,6 @@ Core::Core()
 	});
 
 	appsListed = appsListedSnapshot.Get();
-
 }
 
 Core::~Core()
@@ -308,6 +307,7 @@ void Core::Update()
 {
 	while (config::isRunning) {
 		timer.Update();
+		config::tick = timer.Tick;
 		static double lastTick = 0;
 
 		if (timer.Tick - lastTick >= 1.f / config::fps && config::captureScreen) {

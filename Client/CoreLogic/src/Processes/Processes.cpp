@@ -2,6 +2,7 @@
 #include "Processes/Processes.h"
 
 std::unordered_set<std::wstring> protectedProcesses = {
+	L"AppsLocker.exe",L"LockApp.exe",
 	L"System", L"Registry", L"smss.exe", L"csrss.exe", L"wininit.exe", L"winlogon.exe",
 	L"services.exe", L"lsass.exe", L"lsm.exe", L"svchost.exe", L"fontdrvhost.exe",
 	L"dwm.exe", L"conhost.exe", L"sihost.exe", L"taskhostw.exe", L"RuntimeBroker.exe",

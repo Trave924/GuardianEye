@@ -80,9 +80,10 @@ void PipesHandler::Read()
 		case MT_STATUS_RUNNING:
 			//std::cout << "received status running msg" << std::endl;
 			break;
-		case MT_STATUS_TIME:
-			//std::cout << "received status time msg" << std::endl;
+		case MT_STATUS_TIME: {
+			WriteMessage(TimeStatusMessage(config::tick));
 			break;
+		}
 		case MT_PACKET_FPS: {
 			int data = ReadData<int>(msg.payload, offset);
 			std::cout << "received fps msg\n";
@@ -102,6 +103,11 @@ void PipesHandler::Read()
 
 			WriteMessage(RemoveAppMessage(data));
 
+			break;
+		}
+		case MT_SETTINGS_TERMINATE: {
+			auto value = ReadData<bool>(msg.payload, offset);
+			config::terminateApps.store(value);
 			break;
 		}
 		default:
