@@ -1,6 +1,5 @@
 #include <pch.h>
 #include "sio.h"
-#include <Config/config.h>
 
 SIO::SIO()
 {
@@ -46,5 +45,10 @@ void SIO::SendPacket(uint8_t* frame,size_t size)
 		"frame",
 		li.to_array_message()
 	);
+}
+
+void SIO::SentMessage(const sio::message::list& msg, std::string socketName)
+{
+	client.socket()->emit(std::move(socketName),msg.to_array_message());
 }
 

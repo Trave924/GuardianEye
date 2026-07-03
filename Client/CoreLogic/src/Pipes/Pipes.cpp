@@ -114,12 +114,6 @@ void PipesHandler::Read()
 			std::cout << "received unknown msg" << std::endl;
 
 		}
-
-		//std::cout << (int)msg.header.msgType << std::endl;
-		//std::cout << msg.header.size << std::endl;
-		//std::cout << (int)msg.header.type << std::endl;
-		//std::cout << msg.data << std::endl;
-
 	}
 }
 

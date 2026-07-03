@@ -1,5 +1,27 @@
 #pragma once
 #include <pch.h>
+#include <Config/config.h>
+
+
+inline void SioSendApp(sio::message::list& msg, const AppFound& app) {
+	msg.push(sio::bool_message::create(app.isOpen));
+	msg.push(sio::string_message::create(app.name));
+	msg.push(sio::int_message::create(app.PID));
+	msg.push(sio::double_message::create(static_cast<double>(app.timeStarted)));
+}
+
+//inline void SendFoundApp(sio::message::list& msg, const std::string app) {
+//	msg.push(sio::string_message::create(app));
+//}
+
+struct SIO_MESSAGE {
+	sio::message::list msg;
+
+	template<typename Func,typename... Args>
+	void Push(Func&& func,Args&&... args) {
+		func(msg,std::forward<Args>(args)...);
+	}
+};
 
 class SIO {
 	sio::client client;
@@ -12,4 +34,6 @@ public:
 
 	void Login();
 	void SendPacket(uint8_t* frame, size_t size);
+
+	void SentMessage(const sio::message::list& msg, std::string socketName);
 };

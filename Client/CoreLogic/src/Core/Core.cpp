@@ -313,7 +313,7 @@ void Core::Update()
 		if (timer.Tick - lastTick >= 1.f / config::fps && config::captureScreen) {
 			ScreenCapture();
 			if (pipeUI.isOnline) {
-				pipeUI.WriteMessage(RunningStatusMessage());
+				//pipeUI.WriteMessage(RunningStatusMessage());
 			}
 			lastTick = timer.Tick;
 		}
@@ -348,19 +348,25 @@ void Core::Update()
 		static int appsListedVersion = 0;
 		if (appsListedSnapshot.Version() != appsListedVersion) {
 			appsListed = appsListedSnapshot.Get();
+			SIO_MESSAGE message;
 			for (auto& app : *appsListed) {
 				pipeUI.WriteMessage(AppMessage(app.second));
+				message.Push(SioSendApp, app.second);
 			}
+			mgr.socket.SentMessage(message.msg, "ListedApps");
 			appsListedVersion = appsListedSnapshot.Version();
 		}
 
 		static int appsFoundVersion = 0;
 		if (appsFoundSnapshot.Version() != appsFoundVersion) {
 			appsFound = appsFoundSnapshot.Get();
+			SIO_MESSAGE message;
 			for (auto& app : *appsFound) {
-				pipeUI.WriteMessage(AppFoundName(app));
+				pipeUI.WriteMessage(AppFoundName(app.first));
+				message.Push(SioSendApp, app.second);
 			}
 			pipeUI.WriteMessage(vectorFinished(MT_SETTINGS_APP_NAME));
+			mgr.socket.SentMessage(message.msg, "FoundApps");
 			appsFoundVersion = appsFoundSnapshot.Version();
 		}
 

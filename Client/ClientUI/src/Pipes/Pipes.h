@@ -145,7 +145,8 @@ inline Message FpsMessage(int fps) {
 inline Message AppMessage(AppFound& app) {
 	Message msg;
 	WriteData<bool>(msg.payload, app.isOpen);
-	WriteWideString(msg.payload, app.name);
+	WriteString(msg.payload, app.name);
+	WriteWideString(msg.payload, app.wName);
 	WriteData<int>(msg.payload, app.PID);
 	WriteData<float>(msg.payload, app.timeStarted);
 

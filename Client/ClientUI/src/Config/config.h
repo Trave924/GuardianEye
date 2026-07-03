@@ -3,13 +3,14 @@
 #include <Snapshot/Snapshot.h>
 
 struct AppFound {
-	std::wstring name;
+	std::wstring wName;
+	std::string name;
 	HANDLE process;
 	int PID;
 	float timeStarted;
 	bool isOpen = false;
 
-	AppFound(std::wstring n, HANDLE proc, int p, float time) : name(n), process(proc), PID(p), timeStarted(time), isOpen(true) {}
+	AppFound(std::wstring n, HANDLE proc, int p, float time) : wName(n), process(proc), PID(p), timeStarted(time), isOpen(true), name(std::string(n.begin(), n.end())) {}
 	AppFound() = default;
 };
 

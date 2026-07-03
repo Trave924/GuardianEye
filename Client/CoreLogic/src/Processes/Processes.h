@@ -16,12 +16,10 @@ protected:
 	std::mutex appsMutex;
 
 	std::set<std::wstring> appsSearching;
-	//std::map<std::wstring, HANDLE> appsFound;
-	//std::map<std::wstring, AppFound> appsFound;
 	SnapshotMap<std::wstring,AppFound> appsListedSnapshot;
-	//SnapshotMap<const std::wstring, const std::wstring> appsFoundSnapshot;
-	SnapshotSet<std::wstring> appsFoundSnapshot;
-	std::unordered_set<std::wstring> appsFound;
+	SnapshotMap<std::wstring,AppFound> appsFoundSnapshot;
+	//SnapshotSet<std::wstring> appsFoundSnapshot;
+	//std::unordered_set<std::wstring> appsFound;
 	uint64_t lastSignatureFoundApps = 0x9e3779b97f4a7c15ULL;
 	uint64_t lastSignatureListedApps = 0x9e3779b97f4a7c15ULL;
 

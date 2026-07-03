@@ -3,3 +3,5 @@ packages/
 out/
 .env
 node_modules/
+*.h264
+*.mp4

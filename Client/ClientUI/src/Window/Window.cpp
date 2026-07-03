@@ -402,11 +402,11 @@ void Window::MainTab()
 				static ImGuiSelectableFlags flags = ImGuiSelectableFlags_SpanAllColumns;
 
 				ImGui::TableSetColumnIndex(0);
-				ImGui::Selectable(std::string(app.second.name.begin(), app.second.name.end()).c_str(), false, flags);
+				ImGui::Selectable(app.second.name.c_str(), false, flags);
 				if (ImGui::IsItemClicked()) {
-					auto name = std::wstring(app.second.name.begin(), app.second.name.end());
-					std::wcout << name << std::endl;
-					pipe.WriteMessage(RemoveAppNameSearchMessage(name));
+					//auto name = std::wstring(app.second.wName.begin(), app.second.wName.end());
+					//std::wcout << name << std::endl;
+					pipe.WriteMessage(RemoveAppNameSearchMessage(app.second.wName));
 				}
 				
 				//ImGui::Text("%s", std::string(app.second.name.begin(), app.second.name.end()).c_str());

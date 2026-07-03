@@ -77,7 +77,9 @@ class Core : public Processes {
 
 	int appsCount = 0;
 	std::shared_ptr<std::unordered_map<std::wstring,AppFound>> appsListed;
-	std::shared_ptr<std::unordered_set<std::wstring>> appsFound;
+	//std::shared_ptr<std::unordered_set<std::wstring>> appsFound;
+	std::shared_ptr<std::unordered_map<std::wstring, AppFound>> appsFound;
+
 
 	void ReadMainAdapter();
 	void CreateTextures();

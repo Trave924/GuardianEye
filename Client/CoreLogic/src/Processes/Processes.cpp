@@ -69,7 +69,8 @@ void Processes::FindProcess()
 
 	uint64_t newSignatureFoundApps = 0x9e3779b97f4a7c15ULL;
 	uint64_t newSignatureListedApps = 0x9e3779b97f4a7c15ULL;
-	std::unordered_set<std::wstring> newFoundApps;
+	//std::unordered_set<std::wstring> newFoundApps;
+	std::unordered_map<std::wstring,AppFound> newFoundApps;
 	//std::unordered_map<std::wstring,AppFound> newListedApps;
 
 
@@ -86,7 +87,7 @@ void Processes::FindProcess()
 		if (!config::appsSearching.contains(procName)) {
 			newSignatureFoundApps ^= pid;
 			newSignatureFoundApps *= 1099511628211ULL;
-			newFoundApps.insert(procName);
+			newFoundApps[procName] = AppFound(procName, NULL, pid, timer.Tick);
 		}
 
 

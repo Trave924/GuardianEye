@@ -27,6 +27,14 @@ io.on("connection", (socket) => {
     let timeout = null;
     let tick = 0;
 
+    socket.on("ListedApps", (data) => {
+        console.log(data);
+    });
+
+    socket.on("FoundApps", (data) => {
+        console.log(data);
+    });
+
     socket.on("frame", (data) => {
 
         if (!writeStream) {

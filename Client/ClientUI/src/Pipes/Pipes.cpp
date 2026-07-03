@@ -107,14 +107,15 @@ void PipesHandler::ReadMessage()
 			AppFound app;
 
 			app.isOpen = ReadData<bool>(msg.payload, offset);
-			app.name = ReadWideString(msg.payload, offset);
+			app.name = ReadString(msg.payload, offset);
+			app.wName = ReadWideString(msg.payload, offset);
 			app.PID = ReadData<int>(msg.payload, offset);
 			app.timeStarted = ReadData<float>(msg.payload, offset);
 
 			{
 				std::lock_guard<std::mutex>lock(pipeMutex);
 				auto appsListed = *config::appsListedSnapshot.Get();
-				appsListed[app.name] = app;
+				appsListed[app.wName] = app;
 
 				config::appsListedSnapshot.Publish(std::move(appsListed));
 			}
