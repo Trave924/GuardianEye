@@ -1,6 +1,14 @@
 #pragma once
 #include "pch.h"
 
+struct SIO_boolValue {
+	std::string socketName;
+	bool value;
+
+	SIO_boolValue() = default;
+	SIO_boolValue(std::string s, bool v) : socketName(s), value(v) {}
+};
+
 namespace config {
 	extern int WINDOW_X, WINDOW_Y, WINDOW_W, WINDOW_H, SCREEN_W, SCREEN_H;
 	extern int FULL_WINDOW_X, FULL_WINDOW_Y;
@@ -17,6 +25,8 @@ namespace config {
 
 	extern const wchar_t* serviceName;
 	extern std::atomic<float> tick;
+
+	extern std::queue<SIO_boolValue> SocketsQueue;
 }
 
 struct AppFound {

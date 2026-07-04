@@ -1,4 +1,5 @@
 #include "pch.h"
+#include "config.h"
 
 namespace config {
 	int WINDOW_X = 0, WINDOW_Y = 0, WINDOW_W = 800, WINDOW_H = 600, SCREEN_W = GetSystemMetrics(SM_CXSCREEN) , SCREEN_H = GetSystemMetrics(SM_CYSCREEN);
@@ -16,4 +17,6 @@ namespace config {
 
 	const wchar_t* serviceName = L"GuardianEyeService";
 	std::atomic<float> tick = 0.f;
+
+	std::queue<SIO_boolValue> SocketsQueue;
 }

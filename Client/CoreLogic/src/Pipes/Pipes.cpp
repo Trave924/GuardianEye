@@ -2,6 +2,8 @@
 #include "Pipes.h"
 #include <Config/config.h>
 
+std::mutex pipeMutex;
+
 void PipesHandler::CreatePipe()
 {
 	std::wstring pipeName = L"\\\\.\\pipe\\Guardian." + clientName;
@@ -108,6 +110,11 @@ void PipesHandler::Read()
 		case MT_SETTINGS_TERMINATE: {
 			auto value = ReadData<bool>(msg.payload, offset);
 			config::terminateApps.store(value);
+
+			{
+				std::lock_guard<std::mutex>lock(pipeMutex);
+				config::SocketsQueue.push(SIO_boolValue("SettingTerminateButton", value));
+			}
 			break;
 		}
 		default:

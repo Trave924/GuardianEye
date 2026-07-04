@@ -10,6 +10,7 @@ inline void SioSendApp(sio::message::list& msg, const AppFound& app) {
 	msg.push(sio::double_message::create(static_cast<double>(app.timeStarted)));
 }
 
+
 //inline void SendFoundApp(sio::message::list& msg, const std::string app) {
 //	msg.push(sio::string_message::create(app));
 //}

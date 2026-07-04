@@ -51,7 +51,7 @@ class Core : public Processes {
 
 
 	uint8_t* data{ nullptr };
-	uint8_t* buffer{ nullptr };
+	std::vector<uint8_t> buffer;
 	D3D11_MAPPED_SUBRESOURCE mapped;
 	D3D11_TEXTURE2D_DESC texDesc;
 
@@ -68,7 +68,7 @@ class Core : public Processes {
 	std::thread captureThread;
 	std::thread packetsThread;
 
-	std::mutex packetsMutex;
+	std::mutex coreMutex;
 
 	PipesHandler pipeUI;
 	std::thread pipeServiceThread;
@@ -80,6 +80,9 @@ class Core : public Processes {
 	//std::shared_ptr<std::unordered_set<std::wstring>> appsFound;
 	std::shared_ptr<std::unordered_map<std::wstring, AppFound>> appsFound;
 
+	std::queue<SIO_boolValue> localSocketsQueue;
+
+	uint8_t* mappedData{ nullptr };
 
 	void ReadMainAdapter();
 	void CreateTextures();

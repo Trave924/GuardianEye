@@ -127,13 +127,13 @@ void Core::MapFrame()
 
 	texture->GetDesc(&texDesc);
 
-	uint8_t* data = (uint8_t*)mapped.pData;
-	buffer = new uint8_t[texDesc.Height * texDesc.Width * 4];
+	mappedData = (uint8_t*)mapped.pData;
+	buffer.resize(texDesc.Height * texDesc.Width * 4);
 
 	for (int y = 0; y < texDesc.Height; y++) {
 		memcpy(
-			buffer + y * texDesc.Width * 4,
-			data + y * mapped.RowPitch,
+			buffer.data() + y * texDesc.Width * 4,
+			mappedData + y * mapped.RowPitch,
 			texDesc.Width * 4);
 	}
 
@@ -166,7 +166,8 @@ void Core::EncodeFrame()
 
 
 	int srcStride = texDesc.Width * 4;
-	sws_scale(sws, &buffer, &srcStride, 0, texDesc.Height, frame->data, frame->linesize);
+	uint8_t* data = buffer.data();
+	sws_scale(sws, &data, &srcStride, 0, texDesc.Height, frame->data, frame->linesize);
 	static int64_t pts = 0;
 	frame->pts = pts++;
 	avcodec_send_frame(ctx, frame);
@@ -263,9 +264,8 @@ Core::~Core()
 	if (stageTexture != nullptr)
 		stageTexture->Release();
 
-	if (buffer != nullptr) {
-		delete buffer;
-	}
+	if (mappedData != nullptr)
+		delete mappedData;
 
 	pipeServiceThread.join();
 	pipeReaderUIThread.join();
@@ -368,6 +368,19 @@ void Core::Update()
 			pipeUI.WriteMessage(vectorFinished(MT_SETTINGS_APP_NAME));
 			mgr.socket.SentMessage(message.msg, "FoundApps");
 			appsFoundVersion = appsFoundSnapshot.Version();
+		}
+
+		{
+			std::lock_guard<std::mutex> lock(coreMutex);
+			localSocketsQueue.swap(config::SocketsQueue);
+
+			while (!localSocketsQueue.empty()) {
+				auto data = localSocketsQueue.front();
+				const auto msg = sio::message::list(sio::bool_message::create(data.value));
+				mgr.socket.SentMessage(msg, data.socketName);
+
+				 localSocketsQueue.pop();
+			}
 		}
 
 		std::this_thread::sleep_for(std::chrono::milliseconds(16));
