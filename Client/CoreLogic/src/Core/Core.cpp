@@ -208,11 +208,11 @@ Core::Core()
 	CreateTextures();
 	InitEncoder();
 
+	pipeService = PipesHandler(L"Service");
+	pipeService.CreatePipe();
+	pipeService.ReadPipe();
 	pipeServiceThread = std::thread([&]() {
-		PipesHandler pipe(L"Service");
-		pipe.CreatePipe();
-		pipe.Read();
-		pipe.ClosePipes();
+		pipeService.Read();
 	});
 
 	pipeUI = PipesHandler(L"UI");
@@ -316,6 +316,19 @@ void Core::Update()
 				//pipeUI.WriteMessage(RunningStatusMessage());
 			}
 			lastTick = timer.Tick;
+		}
+
+		if (!pipeService.isOnline) {
+			pipeService.CreatePipe();
+			pipeService.ReadPipe();
+
+			if (pipeServiceThread.joinable()) {
+				pipeServiceThread.join();
+			}
+
+			pipeServiceThread = std::thread([&]() {
+				pipeService.Read();
+				});
 		}
 
 		if (!pipeUI.isOnline) {

@@ -14,7 +14,7 @@ void PipesHandler::CreatePipe()
 		1, 1024, 1024, 0, NULL
 	);
 
-	std::cout << "waiting for client to connect ..." << std::endl;
+	std::wcout << "waiting for "<< pipeName.c_str() << " client to connect ..." << std::endl;
 	ConnectNamedPipe(pipeWriter, NULL);
 	std::cout << "Client connected\n";
 
@@ -80,7 +80,7 @@ void PipesHandler::Read()
 
 		switch ((int)msg.header.msgType) {
 		case MT_STATUS_RUNNING:
-			//std::cout << "received status running msg" << std::endl;
+			std::cout << "received status running msg" << std::endl;
 			break;
 		case MT_STATUS_TIME: {
 			WriteMessage(TimeStatusMessage(config::tick));

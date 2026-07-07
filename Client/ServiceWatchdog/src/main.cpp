@@ -1,7 +1,84 @@
 #include <pch.h>
 #include <Config/config.h>
 #include <Pipes/Pipes.h>
+#include <filesystem>
+#include <string>
 
+#include <WtsApi32.h>
+#include <UserEnv.h>
+
+#pragma comment(lib, "Wtsapi32.lib")
+#pragma comment(lib, "Userenv.lib")
+#pragma comment(lib, "Advapi32.lib")
+
+
+std::thread pipeReaderThread;
+std::thread pipeWriterThread;
+PipesHandler pipe;
+
+
+bool CreateUserSessionProcess(const std::wstring& exePath,const std::wstring& workingDir){
+	DWORD sessionId = WTSGetActiveConsoleSessionId();
+
+	HANDLE userToken = nullptr;
+	if (!WTSQueryUserToken(sessionId, &userToken))
+	{
+		return false;
+	}
+
+	HANDLE primaryToken = nullptr;
+	if (!DuplicateTokenEx(
+		userToken,
+		TOKEN_ALL_ACCESS,
+		nullptr,
+		SecurityImpersonation,
+		TokenPrimary,
+		&primaryToken))
+	{
+		CloseHandle(userToken);
+		return false;
+	}
+
+	LPVOID env = nullptr;
+	if (!CreateEnvironmentBlock(&env, primaryToken, FALSE)) {
+		CloseHandle(primaryToken);
+		CloseHandle(userToken);
+		return false;
+	}
+
+	STARTUPINFOW si{};
+	si.cb = sizeof(si);
+	si.lpDesktop = const_cast<LPWSTR>(L"winsta0\\default");
+
+	PROCESS_INFORMATION pi{};
+
+	BOOL ok = CreateProcessAsUserW(
+		primaryToken,
+		exePath.c_str(),
+		nullptr,
+		nullptr,
+		nullptr,
+		FALSE,
+		CREATE_UNICODE_ENVIRONMENT,
+		env,
+		workingDir.c_str(),
+		&si,
+		&pi);
+
+	if (ok)
+	{
+		CloseHandle(pi.hThread);
+		CloseHandle(pi.hProcess);
+	}
+
+	if (env)
+		DestroyEnvironmentBlock(env);
+
+	CloseHandle(primaryToken);
+	CloseHandle(userToken);
+
+	return ok;
+}
 
 
 SERVICE_STATUS serviceStatus = {};
@@ -20,7 +97,13 @@ void WINAPI ServiceCtrlHandler(DWORD msg)
 		serviceStatus.dwControlsAccepted = 0;
 		::SetServiceStatus(statusHandle, &serviceStatus);
 
-		config::isServiceRunning = false;
+		config::isServiceRunning.store(false);
+		pipe.Stop();
+		if (pipeReaderThread.joinable()) {
+			pipeReaderThread.join();
+		}
+		if (pipeWriterThread.joinable())
+			pipeWriterThread.join();
 		break;
 	}
 }
@@ -107,15 +190,54 @@ void WINAPI ServiceMain(DWORD argc, LPTSTR* argv)
 
 	SetState(SERVICE_RUNNING);
 
-	PipesHandler pipe;
-	pipe.ReadPipe();
+	wchar_t exePath[MAX_PATH];
+	GetModuleFileNameW(nullptr, exePath, MAX_PATH);
+	std::filesystem::path base = std::filesystem::path(exePath).parent_path();
 
-	while (config::isServiceRunning)
+	std::wstring corePath = (base / L"Core.exe").wstring();
+	std::wstring uiPath = (base / L"UI.exe").wstring();
+
+	pipeWriterThread = std::thread([&]() {
+		pipe.CreatePipe();
+	});
+
+	pipe.coreOnline = CreateUserSessionProcess(corePath.c_str(), base.c_str());
+
+
+	pipeReaderThread = std::thread([&]() {
+		pipe.ReadPipe(pipe.coreOnline);
+		pipe.ReadMessage(); 
+	});
+
+	while (config::isServiceRunning.load())
 	{
-		if (!pipe.CheckPipe()) {
-			pipe.ReadPipe();
+
+		if (!pipe.isOnline && !pipe.readerOnline && !pipe.coreOnline) {
+			if (pipeWriterThread.joinable()) {
+				pipeWriterThread.join();
+			}
+
+			pipeWriterThread = std::thread([&]() {
+				pipe.CreatePipe();
+				});
+
+			pipe.coreOnline = CreateUserSessionProcess(corePath.c_str(), base.c_str());
+
+			if (pipeReaderThread.joinable()) {
+				pipeReaderThread.join();
+			}
+
+			pipeReaderThread = std::thread([&]() {
+				pipe.ReadPipe(pipe.coreOnline);
+				pipe.ReadMessage();
+				});
+
+			pipe.uiOnline = false;
 		}
-		else {			
+		else if (pipe.coreOnline && !pipe.uiOnline) {
+			pipe.uiOnline = CreateUserSessionProcess(uiPath.c_str(), base.c_str());
+		}
+		else {	
 			pipe.WriteMessage(RunningStatusMessage());
 
 			static float secs = 0;
@@ -128,6 +250,13 @@ void WINAPI ServiceMain(DWORD argc, LPTSTR* argv)
 		std::this_thread::sleep_for(std::chrono::seconds(1));
 	}
 
+	if (pipeReaderThread.joinable()) {
+		pipeReaderThread.join();
+	}
+
+	if (pipeWriterThread.joinable())
+		pipeWriterThread.join();
+
 	pipe.ClosePipe();
 	SetState(SERVICE_STOPPED);
 }
@@ -139,6 +268,7 @@ int main() {
 		{ NULL, NULL }
 	};
 
+	
 
 	if (StartServiceCtrlDispatcher(ServiceTable)) {
 

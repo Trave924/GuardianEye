@@ -2,22 +2,18 @@
 #include <pch.h>
 #include <Config/config.h>
 
-enum MSG_TYPE : uint8_t {
-	MT_STATUS_RUNNING,
-	MT_STATUS_TIME,
-	MT_PACKET_BUFFER,
-	MT_PACKET_FPS,
-	MT_SETTINGS,
-};
 
 enum VarType : uint8_t {
 	VAT_BOOL,
 	VAT_INT,
 	VAT_FLOAT,
 	VAT_STRING,
+	VAT_WSTRING,
 	VAT_BUFFER,
 	VAT_ARRAY,
 	VAT_SET_STRING,
+	VAT_HANDLE,
+	VAT_APP,
 };
 
 #pragma pack(push,1)
@@ -29,20 +25,72 @@ struct HeaderMessage {
 #pragma pack(pop)
 
 
-#pragma pack(push,1)
+//#pragma pack(push,1)
 struct Message {
 	HeaderMessage header;
-	uint32_t data;
+	std::vector<uint8_t> payload;
+	//uint64_t data;
 };
-#pragma pack(pop)
+//#pragma pack(pop)
+
+template<typename T>
+static void WriteData(std::vector<uint8_t>& buffer, const T& value) {
+	const uint8_t* ptr = reinterpret_cast<const uint8_t*> (&value);
+
+	buffer.insert(buffer.end(), ptr, ptr + sizeof(T));
+}
+
+static void WriteString(std::vector<uint8_t>& buffer, const std::string& str) {
+	uint32_t len = static_cast<uint32_t>(str.size());
+	WriteData(buffer, len);
+	const uint8_t* ptr = reinterpret_cast<const uint8_t*>(str.data());
+	buffer.insert(buffer.end(), ptr, ptr + len);
+}
+
+static void WriteWideString(std::vector<uint8_t>& buffer, const std::wstring& str) {
+	uint32_t len = static_cast<uint32_t>(str.size());
+	WriteData(buffer, len);
+	const uint8_t* ptr = reinterpret_cast<const uint8_t*>(str.data());
+	buffer.insert(buffer.end(), ptr, ptr + len * sizeof(wchar_t));
+}
+
+template<typename T>
+static T ReadData(const std::vector<uint8_t>& buffer, size_t& offset) {
+	//if (offset + sizeof(T) > buffer.size())
+		
+	T value;
+	memcpy(&value, buffer.data() + offset, sizeof(T));
+	offset += sizeof(T);
+
+	return value;
+}
+
+static std::string ReadString(const std::vector<uint8_t>& buffer, size_t& offset) {
+	uint32_t len = ReadData<uint32_t>(buffer, offset);
+	const char* ptr = reinterpret_cast<const char*>(buffer.data() + offset);
+	std::string str(ptr, len);
+	offset += len;
+
+	return str;
+}
+
+static std::wstring ReadWideString(const std::vector<uint8_t>& buffer, size_t& offset) {
+	uint32_t len = ReadData<uint32_t>(buffer, offset);
+	std::wstring str(len, L'\0');
+	std::memcpy(str.data(), buffer.data() + offset, len * sizeof(wchar_t));
+	offset += len * sizeof(wchar_t);
+
+	return str;
+}
 
 inline Message RunningStatusMessage()
 {
 	Message msg;
-	msg.data = config::isServiceRunning ? 1 : 0;
+	WriteData<bool>(msg.payload, config::isServiceRunning.load());
+	//msg.data = config::isRunning ? 1 : 0;
 	msg.header.msgType = MT_STATUS_RUNNING;
 	msg.header.type = VAT_BOOL;
-	msg.header.size = sizeof(config::isServiceRunning);
+	msg.header.size = msg.payload.size();
 
 	return msg;
 }
@@ -50,30 +98,57 @@ inline Message RunningStatusMessage()
 inline Message TimeStatusMessage(float tick)
 {
 	Message msg;
-	msg.data = tick;
+	WriteData<float>(msg.payload, tick);
+	//msg.data = tick;
 	msg.header.msgType = MT_STATUS_TIME;
 	msg.header.type = VAT_FLOAT;
-	msg.header.size = sizeof(tick);
+	msg.header.size = msg.payload.size();
 
 	return msg;
 }
 
 
-class PipesHandler {
-	OVERLAPPED write = {};
-	OVERLAPPED read = {};
-	DWORD written = 0;
-	HANDLE pipe;
+inline Message vectorFinished(MSG_TYPE type) {
+	Message msg;
+	WriteData<bool>(msg.payload, 1);
+	msg.header.size = msg.payload.size();
+	msg.header.msgType = type;
+	msg.header.type = VAT_BOOL;
 
+	return msg;
+}
+
+class PipesHandler {
+	DWORD written = 0;
+
+	HANDLE pipeWriter;
+	HANDLE pipeReader;
+
+	std::wstring clientName;
 public:
+	PipesHandler(std::wstring clientName) : clientName(clientName) {}
 	PipesHandler() = default;
 	~PipesHandler() = default;
 
-	void ReadPipe();
-	bool CheckPipe();
+	void CreatePipe();
+	bool ReadPipe(std::atomic<bool>& created);
+	void ReadMessage();
 	void WriteMessage(Message msg);
-	void ClosePipe() {
-		CloseHandle(pipe);
+	void ReConnectPipe() {
+		std::cout << "waiting for client to connect ..." << std::endl;
+		ConnectNamedPipe(pipeWriter, NULL);
+		std::cout << "Client connected\n";
 	}
-	
+	bool CheckPipe();
+	void ClosePipe() {
+		DisconnectNamedPipe(pipeWriter);
+		CloseHandle(pipeReader);
+		CloseHandle(pipeWriter);
+	}
+	void Stop();
+
+	std::atomic<bool> isOnline = false;
+	std::atomic<bool> readerOnline = false;
+	std::atomic<bool> coreOnline = false;
+	std::atomic<bool> uiOnline = false;
 };

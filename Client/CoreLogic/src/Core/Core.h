@@ -71,6 +71,7 @@ class Core : public Processes {
 	std::mutex coreMutex;
 
 	PipesHandler pipeUI;
+	PipesHandler pipeService;
 	std::thread pipeServiceThread;
 	std::thread pipeReaderUIThread;
 	std::thread pipeWriterUIThread;
