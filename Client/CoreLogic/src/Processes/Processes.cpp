@@ -73,12 +73,25 @@ void Processes::FindProcess()
 	std::unordered_map<std::wstring,AppFound> newFoundApps;
 	//std::unordered_map<std::wstring,AppFound> newListedApps;
 
-
 	int n = 0;
 	do {
 		n++;
 		std::wstring procName = pe32.szExeFile;
 		auto pid = pe32.th32ProcessID;
+
+		if (appsTcpNewData) {
+			if ((*pAppsTCP).contains(pid)) {
+				auto download = (*pAppsTCP)[pid].download;
+				auto upload = (*pAppsTCP)[pid].upload;
+				if (appsTCP.find(pid) != appsTCP.end()) {
+					appsTCP[pid] = AppTCP(pid, download, upload, procName);
+				}
+				else {
+					appsTCP[pid].download += download;
+					appsTCP[pid].upload += upload;
+				}
+			}
+		}
 
 		if (protectedProcesses.contains(procName)) {
 			continue;
@@ -97,7 +110,7 @@ void Processes::FindProcess()
 			}
 
 			if (procName.find(app) != std::wstring::npos) {
-				auto process = OpenProcess(PROCESS_TERMINATE, FALSE, pe32.th32ProcessID);
+				auto process = OpenProcess(PROCESS_TERMINATE | PROCESS_SUSPEND_RESUME |PROCESS_QUERY_INFORMATION, FALSE, pe32.th32ProcessID);
 				if (process == NULL) {
 					appsListed.erase(app);
 					continue;
@@ -118,6 +131,17 @@ void Processes::FindProcess()
 
 		
 	} while (Process32Next(snapShot, &pe32));
+
+	if (appsTcpNewData) {
+		for (auto& app : appsTCP) {
+			std::cout << "=======================" << std::endl;
+			std::wcout << "Process Name : " << app.second.wName << std::endl;
+			std::cout << "Download : " << app.second.download << std::endl;
+			std::cout << "Upload : " << app.second.upload << std::endl;
+		}
+	}
+
+	appsTcpNewData = false;
 
 	for (auto it = appsListed.begin(); it != appsListed.end(); )
 	{
@@ -142,7 +166,6 @@ void Processes::FindProcess()
 		appsListedSnapshot.Publish(std::move(appsListed));
 		lastSignatureListedApps = newSignatureListedApps;
 	}
-	
 
 	CloseHandle(snapShot);
 }
@@ -175,8 +198,42 @@ void Processes::TermenaiteProcess(std::string process)
 	
 }
 
+void Processes::SuspendProcess()
+{
+	auto appsListed = appsListedSnapshot.Get();
+
+	for (auto& app : *appsListed)
+	{
+		if (app.second.paused)
+			continue;
+
+		if (app.second.process) {
+			NtSuspendProcess(app.second.process);
+			app.second.paused = true;
+		}
+	}
+}
+
+void Processes::ResumeProcess()
+{
+	auto appsListed = appsListedSnapshot.Get();
+
+	for (auto& app : *appsListed)
+	{
+		if (!app.second.paused)
+			continue;
+		NtResumeProcess(app.second.process);
+		app.second.paused = false;
+	}
+}
+
 void Processes::Start()
 {
+	HMODULE hNtDll = GetModuleHandleW(L"ntdll.dll");
+	if (hNtDll) {
+		NtSuspendProcess = (NtSuspendProcess_t)GetProcAddress(hNtDll, "NtSuspendProcess");
+		NtResumeProcess = (NtResumeProcess_t)GetProcAddress(hNtDll, "NtResumeProcess");
+	}
 	Update();
 }
 
@@ -186,7 +243,22 @@ void Processes::Update()
 
 		FindProcess();
 		if (config::terminateApps) {
-			TermenaiteProcess();
+			//TermenaiteProcess();
+			SuspendProcess();
+		}
+		else {
+			ResumeProcess();
+		}
+
+		static int TcpAppsVersion = config::TcpAppsSnapshot.Version();
+		
+		if (config::TcpAppsSnapshot.Version() != TcpAppsVersion) {
+			{
+				std::lock_guard<std::mutex> lock(appsMutex);
+				pAppsTCP = config::TcpAppsSnapshot.Get();
+			}
+			TcpAppsVersion = config::TcpAppsSnapshot.Version();
+			appsTcpNewData = true;
 		}
 
 		std::this_thread::sleep_for(std::chrono::seconds(1));

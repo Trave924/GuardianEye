@@ -4,6 +4,8 @@
 #include <Time/timer.h>
 #include <SnapShot/SnapShot.h>
 
+typedef LONG(NTAPI* NtSuspendProcess_t)(HANDLE);
+typedef LONG(NTAPI* NtResumeProcess_t)(HANDLE);
 
 class Processes {
 
@@ -25,6 +27,13 @@ protected:
 
 	Time timer;
 
+	NtSuspendProcess_t NtSuspendProcess{ nullptr };
+	NtResumeProcess_t NtResumeProcess{ nullptr };
+
+	std::shared_ptr<std::unordered_map<DWORD, AppTCP>>pAppsTCP;
+	std::unordered_map<DWORD, AppTCP> appsTCP;
+	bool appsTcpNewData = false;
+
 public:
 	Processes();
 	~Processes() = default;
@@ -32,6 +41,8 @@ public:
 	void FindProcess();
 	void TermenaiteProcess();
 	void TermenaiteProcess(std::string process);
+	void SuspendProcess();
+	void ResumeProcess();
 
 	void Start();
 	void Update();

@@ -38,3 +38,18 @@ public:
 
 	void SentMessage(const sio::message::list& msg, std::string socketName);
 };
+inline std::string GetHWID() {
+	HKEY hKey;
+	char buffer[64] = { 0 };
+	DWORD bufferSize = sizeof(buffer);
+
+	if (RegOpenKeyExA(HKEY_LOCAL_MACHINE, "SOFTWARE\\Microsoft\\Cryptography", 0, KEY_READ | KEY_WOW64_64KEY, &hKey) == ERROR_SUCCESS) {
+		if (RegQueryValueExA(hKey, "MachineGuid", nullptr, nullptr, reinterpret_cast<LPBYTE>(buffer), &bufferSize) == ERROR_SUCCESS) {
+			RegCloseKey(hKey);
+			return std::string(buffer);
+		}
+		RegCloseKey(hKey);
+	}
+
+	return "UNKNOWN-HWID";
+};

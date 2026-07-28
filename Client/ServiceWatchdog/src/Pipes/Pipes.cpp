@@ -91,7 +91,6 @@ void PipesHandler::ReadMessage()
 {
 	Message msg;
 	DWORD bytesRead = 0;
-	readerOnline = true;
 
 	while (config::isServiceRunning.load()) {
 		auto result = ReadFile(

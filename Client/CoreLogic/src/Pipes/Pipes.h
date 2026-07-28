@@ -208,6 +208,18 @@ inline Message TerminateAppsButton(bool value) {
 	return msg;
 }
 
+inline Message TcpVectorMessage(AppTCP& app) {
+	Message msg;
+	WriteData<DWORD>(msg.payload, app.PID);
+	WriteData<float>(msg.payload, app.download);
+	WriteData<float>(msg.payload, app.upload);
+	msg.header.msgType = MT_STATUS_APP_DATA_USAGE;
+	msg.header.type = VAT_APP;
+	msg.header.size = msg.payload.size();
+
+	return msg;
+}
+
 class PipesHandler {
 	DWORD written = 0;
 
@@ -215,6 +227,8 @@ class PipesHandler {
 	HANDLE pipeReader;
 
 	std::wstring clientName;
+
+	std::unordered_map<std::wstring, AppFound> appsFound;
 public:
 	PipesHandler(std::wstring clientName) : clientName(clientName) {}
 	PipesHandler() = default;

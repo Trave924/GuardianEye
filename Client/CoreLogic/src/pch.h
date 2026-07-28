@@ -38,3 +38,6 @@ extern "C" {
 #include <curlpp/Exception.hpp>
 
 #include <sioClient/sio_client.h>
+
+#include <evntrace.h>
+#include <evntcons.h>

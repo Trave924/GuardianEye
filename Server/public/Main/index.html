@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GuardianEye — لوحة التحكم</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="style.css">
+
+</head>
+
+<body>
+
+    <div class="loading-veil" id="loadingVeil">جاري التحقق من الجلسة...</div>
+
+    <header class="topbar">
+        <div class="brand">
+            <span class="mark"></span>
+            <span>GuardianEye</span>
+        </div>
+        <div class="who">
+            <span class="name">مرحبًا، <b id="parentName">—</b></span>
+            <button class="logout-btn" id="logoutBtn">تسجيل الخروج</button>
+        </div>
+    </header>
+
+    <main class="layout">
+        <div class="col">
+            <div class="card">
+                <h3>البث المباشر للشاشة</h3>
+                <p class="desc">شوف شاشة الجهاز المرتبط لحظة بلحظة</p>
+                <div class="screen-frame" id="screenFrame">
+                    <video id="video" autoplay controls></video>
+                    <div class="empty-state" id="screenEmpty">
+                        <div class="icon">◎</div>
+                        <div>لسه مفيش بث نشط من الجهاز</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>استخدام التطبيقات</h3>
+                <p class="desc">آخر البرامج والألعاب اللي اتفتحت على الجهاز</p>
+                <div class="empty-state">
+                    <div class="icon">▤</div>
+                    <div>لسه مفيش بيانات استخدام وصلت من الجهاز</div>
+                </div>
+            </div>
+        </div>
+
+        <div class="col">
+            <div class="card">
+                <h3>الجهاز المرتبط</h3>
+                <p class="desc">تفاصيل جهاز الابن المربوط بحسابك</p>
+                <div class="kv-row">
+                    <span class="k">الحالة</span>
+                    <span class="status-pill offline" id="devicePill">
+                        <span class="dot"></span>
+                        <span id="deviceStatusText">غير متصل</span>
+                    </span>
+                </div>
+                <div class="kv-row">
+                    <span class="k">HWID</span>
+                    <span class="v" id="deviceHwid">—</span>
+                </div>
+                <div class="kv-row">
+                    <span class="k">تاريخ الربط</span>
+                    <span class="v" id="deviceLinkedAt">—</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>وقت الشاشة اليوم</h3>
+                <p class="desc">الوقت الكلي اللي اتقضى على الجهاز</p>
+                <div class="empty-state">
+                    <div class="icon">◷</div>
+                    <div>لسه مفيش بيانات وقت شاشة</div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/socket.io/socket.io.js"></script>
+    <script src="main.js"></script>
+</body>
+
+</html>

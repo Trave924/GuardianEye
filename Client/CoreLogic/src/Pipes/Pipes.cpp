@@ -80,7 +80,7 @@ void PipesHandler::Read()
 
 		switch ((int)msg.header.msgType) {
 		case MT_STATUS_RUNNING:
-			std::cout << "received status running msg" << std::endl;
+			//std::cout << "received status running msg" << std::endl;
 			break;
 		case MT_STATUS_TIME: {
 			WriteMessage(TimeStatusMessage(config::tick));
@@ -115,6 +115,26 @@ void PipesHandler::Read()
 				std::lock_guard<std::mutex>lock(pipeMutex);
 				config::SocketsQueue.push(SIO_boolValue("SettingTerminateButton", value));
 			}
+			break;
+		}
+		case MT_STATUS_APP_DATA_USAGE: {
+			static std::unordered_map<DWORD, AppTCP> apps;
+
+			if ((unsigned int)msg.header.type == VAT_BOOL) {
+				{
+					std::lock_guard<std::mutex>lock(pipeMutex);
+					config::TcpAppsSnapshot.Publish(std::move(apps));
+				}
+				apps.clear();
+			}
+			else {
+				auto pid = ReadData<DWORD>(msg.payload, offset);
+				auto download = ReadData<float>(msg.payload, offset);
+				auto upload = ReadData<float>(msg.payload, offset);
+				
+				apps[pid] = AppTCP(pid, download, upload);
+			}
+
 			break;
 		}
 		default:

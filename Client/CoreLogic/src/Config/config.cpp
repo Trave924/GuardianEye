@@ -13,10 +13,12 @@ namespace config {
 	bool captureScreen = true;
 	std::atomic<bool> terminateApps = false;
 
-	std::string url = "http://127.0.0.1:4000";
+	std::string url = "http://127.0.0.1:3000";
 
 	const wchar_t* serviceName = L"GuardianEyeService";
 	std::atomic<float> tick = 0.f;
 
 	std::queue<SIO_boolValue> SocketsQueue;
+
+	SnapshotMap<DWORD, AppTCP> TcpAppsSnapshot;
 }

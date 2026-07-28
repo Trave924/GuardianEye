@@ -5,86 +5,109 @@ import dotenv from "dotenv";
 import fs from "fs";
 import { exec } from "child_process";
 
+import { connectDB } from "./config/db.js";
+import { AuthRoute } from "./Routes/authRoute.js";
+import { MainPageRoute } from "./Routes/mainPageRoute.js";
+import { Device } from "./Models/Device.js";
+
 dotenv.config();
+
+await connectDB();
 
 const app = express();
 
-app.use("/", express.static("./public"));
+app.use(express.json());
+app.use("/auth", AuthRoute);
+app.use("/", express.static("./public/Main"));
+app.use(MainPageRoute);
 
 const expressServer = app.listen(process.env.PORT, () => {
-    console.log("listening");
+	console.log("listening");
 });
 
 const io = new Server(expressServer, {
-    cors: {
-        origin: "*",
-    },
+	cors: {
+		origin: "*",
+	},
 });
 
 io.on("connection", (socket) => {
+	let writeStream = null;
+	let timeout = null;
+	let tick = 0;
 
-    let writeStream = null;
-    let timeout = null;
-    let tick = 0;
+	// Sent automatically by the child device app on startup.
+	// data = { hwid: string }
+	socket.on("DeviceHandshake", async (data) => {
+		try {
+			const hwid = data && data[0];
 
-    socket.on("ListedApps", (data) => {
-        console.log(data);
-    });
+			if (!hwid) return;
 
-    socket.on("FoundApps", (data) => {
-        console.log(data);
-    });
+			let device = await Device.findOne({ hwid });
 
-    socket.on("SettingTerminateButton", (data) => {
-        console.log(data);
+			if (!device) {
+				device = await Device.create({ hwid });
+			} else {
+				device.lastSeenAt = new Date();
+				await device.save();
+			}
 
-    });
+			// Let any open registration page know a device is ready to be claimed
+			if (!device.claimed) {
+				io.emit("PendingDevice", { hwid: device.hwid });
+			}
+		} catch (err) {
+			console.error("DeviceHandshake error:", err.message);
+		}
+	});
 
-    socket.on("frame", (data) => {
+	socket.on("ListedApps", (data) => {
+		console.log(data);
+	});
 
-        if (!writeStream) {
+	socket.on("FoundApps", (data) => {
+		console.log(data);
+	});
 
-            console.log("starting stream");
+	socket.on("SettingTerminateButton", (data) => {
+		console.log(data);
+	});
 
-            writeStream = fs.createWriteStream("stream.h264");
+	socket.on("frame", (data) => {
+		if (!writeStream) {
+			console.log("starting stream");
 
-        }
+			writeStream = fs.createWriteStream("stream.h264");
+		}
 
-        writeStream.write(data[0]);
-        tick = data[1];
+		writeStream.write(data[0]);
+		tick = data[1];
 
-        clearTimeout(timeout);
+		clearTimeout(timeout);
 
-        timeout = setTimeout(() => {
+		timeout = setTimeout(() => {
+			console.log("stream ended");
 
-            console.log("stream ended");
+			writeStream.end(() => {
+				exec(
+					`ffmpeg -y -framerate ${tick} -f h264 -i stream.h264 -c:v copy ./public/output.mp4`,
+					(err, stdout, stderr) => {
+						if (err) {
+							console.log(stderr);
+							return;
+						}
 
-            writeStream.end(() => {
+						console.log("done");
 
-                exec(
-                    `ffmpeg -y -framerate ${tick} -f h264 -i stream.h264 -c:v copy ./public/output.mp4`,
-                    (err, stdout, stderr) => {
+						socket.emit("video-ready", {
+							url: "/output.mp4",
+						});
+					},
+				);
+			});
 
-                        if (err) {
-                            console.log(stderr);
-                            return;
-                        }
-
-                        console.log("done");
-
-                        socket.emit("video-ready", {
-                            url: "/output.mp4"
-                        });
-
-                    }
-                );
-
-            });
-
-            writeStream = null;
-
-        }, 3000);
-
-    });
-
+			writeStream = null;
+		}, 3000);
+	});
 });

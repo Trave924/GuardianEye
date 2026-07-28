@@ -3,6 +3,7 @@
 #include <Pipes/Pipes.h>
 #include <filesystem>
 #include <string>
+#include <DataUsage/dataUsage.h>
 
 #include <WtsApi32.h>
 #include <UserEnv.h>
@@ -15,7 +16,6 @@
 std::thread pipeReaderThread;
 std::thread pipeWriterThread;
 PipesHandler pipe;
-
 
 bool CreateUserSessionProcess(const std::wstring& exePath,const std::wstring& workingDir){
 	DWORD sessionId = WTSGetActiveConsoleSessionId();
@@ -209,8 +209,53 @@ void WINAPI ServiceMain(DWORD argc, LPTSTR* argv)
 		pipe.ReadMessage(); 
 	});
 
+
+	DataUsage dataUsage;
+	std::thread dataUsageThread;
+
+	int oldVersion = 0;
+
+	std::unordered_map<DWORD, AppTCP> apps;
+
+
+	dataUsageThread = std::thread([&]() {dataUsage.Init(); });
+
 	while (config::isServiceRunning.load())
 	{
+		if (oldVersion != version.load()) {
+			for (auto& tcp : tcps) {
+				if (apps.find(tcp.PID) != apps.end()) {
+					if (tcp.Type) {
+						apps[tcp.PID].upload += tcp.Size;
+					}
+					else {
+						apps[tcp.PID].download += tcp.Size;
+					}
+				}
+				else {
+					if (tcp.Type) {
+						apps[tcp.PID] = AppTCP(tcp.PID, 0, tcp.Size);
+					}
+					else {
+						apps[tcp.PID] = AppTCP(tcp.PID, tcp.Size, 0);
+					}
+				}
+			}
+			oldVersion = version.load();
+
+			for (auto& app : apps) {
+				pipe.WriteMessage(TcpVectorMessage(app.second));
+				/*std::cout << "==========================" << std::endl;
+				std::cout << "PID : " << app.second.PID << '\n';
+				std::cout << "Download : " << app.second.download / (1024.f) << "KB" << '\n';
+				std::cout << "Upload : " << app.second.upload / (1024.f) << "KB" << '\n';*/
+			}
+			pipe.WriteMessage(vectorFinished(MT_STATUS_APP_DATA_USAGE));
+		}
+
+		if (!pipe.uiOnline && pipe.readerOnline) {
+			pipe.uiOnline = CreateUserSessionProcess(uiPath.c_str(), base.c_str());
+		}
 
 		if (!pipe.isOnline && !pipe.readerOnline && !pipe.coreOnline) {
 			if (pipeWriterThread.joinable()) {
@@ -234,11 +279,8 @@ void WINAPI ServiceMain(DWORD argc, LPTSTR* argv)
 
 			pipe.uiOnline = false;
 		}
-		else if (pipe.coreOnline && !pipe.uiOnline) {
-			pipe.uiOnline = CreateUserSessionProcess(uiPath.c_str(), base.c_str());
-		}
 		else {	
-			pipe.WriteMessage(RunningStatusMessage());
+			//pipe.WriteMessage(RunningStatusMessage());
 
 			static float secs = 0;
 			secs++;
@@ -256,6 +298,9 @@ void WINAPI ServiceMain(DWORD argc, LPTSTR* argv)
 
 	if (pipeWriterThread.joinable())
 		pipeWriterThread.join();
+
+	dataUsage.Stop();
+	dataUsageThread.join();
 
 	pipe.ClosePipe();
 	SetState(SERVICE_STOPPED);

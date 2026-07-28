@@ -19,10 +19,16 @@ void Core::ReadMainAdapter()
 
 	std::cout << "Main Adapter :\n" << std::endl;
 	size_t vram = 0U;
+	IDXGIOutput* output{ nullptr };
 	for (auto& info : adapters) {
-		if (info.adapterDesc.DedicatedVideoMemory > vram && !(info.adapterDesc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE)) {
+		/*if (info.adapterDesc.DedicatedVideoMemory > vram && !(info.adapterDesc.Flags & DXGI_ADAPTER_FLAG_SOFTWARE)) {
 			mainAdapter = std::move(info);
 			vram = info.adapterDesc.DedicatedVideoMemory;
+		}*/
+		if (info.adapter->EnumOutputs(0, &output) != DXGI_ERROR_NOT_FOUND) {
+			mainAdapter = std::move(info);
+			output->Release();
+			break;
 		}
 	}
 	std::wcout << "gpu name : " << mainAdapter.adapterDesc.Description << std::endl;
@@ -48,9 +54,13 @@ void Core::ReadMainAdapter()
 		std::cout << "is using right now ? " << output.outputDesc.AttachedToDesktop << std::endl;
 	}
 
-	mainAdapter.outputs[0].output->QueryInterface(__uuidof(IDXGIOutput1), (void**)&output1);
-	output1->DuplicateOutput(pDevice, &duplication);
+	if (mainAdapter.outputs.size() > 0) {
+		mainAdapter.outputs[0].output->QueryInterface(__uuidof(IDXGIOutput1), (void**)&output1);
+		output1->DuplicateOutput(pDevice, &duplication);
+	}
 }
+
+	
 
 void Core::CreateTextures()
 {
@@ -344,7 +354,7 @@ void Core::Update()
 			});
 		}
 
-		ReadPackets();
+		//ReadPackets();
 
 		{
 			std::lock_guard<std::mutex>lock(appsMutex);

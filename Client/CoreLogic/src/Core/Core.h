@@ -6,7 +6,6 @@
 #include <Pipes/Pipes.h>
 
 
-
 struct OutputInfo {
 	IDXGIOutput* output{ nullptr };
 	DXGI_OUTPUT_DESC outputDesc;

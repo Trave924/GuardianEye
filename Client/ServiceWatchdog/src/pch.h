@@ -4,3 +4,6 @@
 #include <thread>
 #include <atomic>
 #include <vector>
+#include <evntrace.h>
+#include <evntcons.h>
+#include <unordered_map>

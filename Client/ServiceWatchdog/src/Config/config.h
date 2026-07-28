@@ -11,6 +11,7 @@ enum MSG_TYPE : uint8_t {
 	MT_STATUS_TIME,
 	MT_STATUS_APP,
 	MT_STATUS_APP_REMOVE,
+	MT_STATUS_APP_DATA_USAGE,
 	MT_FRAME_HANDLE,
 	MT_PACKET_BUFFER,
 	MT_PACKET_FPS,
@@ -18,3 +19,30 @@ enum MSG_TYPE : uint8_t {
 	MT_SETTINGS_REMOVE_APP_NAME,
 	MT_SETTINGS_TERMINATE,
 };
+
+
+
+
+#pragma pack(push, 1)
+struct TCP
+{
+	DWORD PID;
+	DWORD Size;
+	int Type; // 0 = download , 1 = upload
+
+	TCP(DWORD pid, DWORD size, int type) : PID(pid), Size(size), Type(type) {}
+	TCP() = default;
+};
+#pragma pack(pop)
+
+#pragma pack(push, 1)
+struct AppTCP
+{
+	DWORD PID;
+	float download = 0;
+	float upload = 0;
+
+	AppTCP(DWORD pid, uint64_t download, uint64_t upload) : PID(pid), download(download), upload(upload) {}
+	AppTCP() = default;
+};
+#pragma pack(pop)

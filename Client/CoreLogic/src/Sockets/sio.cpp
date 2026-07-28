@@ -5,6 +5,8 @@ SIO::SIO()
 {
 	client.set_open_listener([&]() {
 		std::cout << "CONNECTED\n";
+		sio::message::list li(GetHWID());
+		client.socket()->emit("DeviceHandshake", li.to_array_message());
 		});
 
 	client.set_fail_listener([&]() {

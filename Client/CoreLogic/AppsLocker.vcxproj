@@ -81,6 +81,7 @@
     <IntDir>.\out\intermidate</IntDir>
     <IncludePath>$(ProjectDir)include\ffmpeg;$(ProjectDir)src;$(ProjectDir)include;$(IncludePath)</IncludePath>
     <LibraryPath>$(ProjectDir)lib\ffmpeg;$(ProjectDir)lib;$(LibraryPath)</LibraryPath>
+    <TargetName>Core</TargetName>
   </PropertyGroup>
   <ItemDefinitionGroup Condition="'$(Configuration)|$(Platform)'=='Debug|Win32'">
     <ClCompile>

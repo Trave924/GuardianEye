@@ -8,7 +8,7 @@ int main() {
 
 	std::thread coreThread([&]() {
 		Core core;
-		std::thread processThread([&]() {core.Processes::Update(); });
+		std::thread processThread([&]() {core.Processes::Start(); });
 		core.Update();
 		processThread.join();
 	});
