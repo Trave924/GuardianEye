@@ -284,6 +284,22 @@ void Window::MainWindow()
 		ScreenTab();
 
 		ImGui::EndTabBar();
+
+		ImGui::SameLine();
+		ImGui::SetCursorPosX(ImGui::GetWindowWidth() - 120);
+
+		ImGui::PushStyleColor(ImGuiCol_Button, { 1.f,0,0,1.f });
+		ImGui::PushStyleColor(ImGuiCol_Text, { 1.0f,1.f,1.f,1.f });
+		ImGui::PushStyleColor(ImGuiCol_ButtonHovered, { 0.8f,0,0,1.f });
+		ImGui::PushStyleColor(ImGuiCol_ButtonActive, { 0.5f,0,0,1.f });
+		ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 10.0f);
+
+		if (ImGui::Button("Stop Service")) {
+			pipe.WriteMessage(StopServiceMessage());
+		}
+		ImGui::Dummy({0,40.f});
+		ImGui::PopStyleColor(4);
+		ImGui::PopStyleVar(1);
 	}
 
 	ImGui::End();

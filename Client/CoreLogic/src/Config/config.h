@@ -64,6 +64,9 @@ namespace config {
 	extern std::queue<SIO_boolValue> SocketsQueue;
 
 	extern SnapshotMap<DWORD, AppTCP> TcpAppsSnapshot;
+
+	extern std::atomic<bool> isServiceRunning;
+	extern std::atomic<bool> autoOpenCore;
 }
 
 
@@ -79,4 +82,6 @@ enum MSG_TYPE : uint8_t {
 	MT_SETTINGS_APP_NAME,
 	MT_SETTINGS_REMOVE_APP_NAME,
 	MT_SETTINGS_TERMINATE,
+	MT_SETTINGS_STOP_SERVICE,
+	MT_SETTINGS_CORE_AUTO_OPEN,
 };

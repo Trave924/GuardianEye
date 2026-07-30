@@ -169,6 +169,28 @@ bool FoundSVC()
 	return false;
 }
 
+bool StartSVC()
+{
+	SC_HANDLE scm = OpenSCManager(nullptr, nullptr, SC_MANAGER_CONNECT);
+	if (!scm)
+		return false;
+
+	SC_HANDLE service = OpenService(scm,config::serviceName,SERVICE_START | SERVICE_QUERY_STATUS);
+
+	if (!service)
+	{
+		CloseServiceHandle(scm);
+		return false;
+	}
+
+	StartService(service, 0, nullptr);
+
+	CloseServiceHandle(service);
+	CloseServiceHandle(scm);
+
+	return true;
+}
+
 void WINAPI ServiceMain(DWORD argc, LPTSTR* argv)
 {
 	statusHandle = RegisterServiceCtrlHandler(
@@ -245,48 +267,37 @@ void WINAPI ServiceMain(DWORD argc, LPTSTR* argv)
 
 			for (auto& app : apps) {
 				pipe.WriteMessage(TcpVectorMessage(app.second));
-				/*std::cout << "==========================" << std::endl;
-				std::cout << "PID : " << app.second.PID << '\n';
-				std::cout << "Download : " << app.second.download / (1024.f) << "KB" << '\n';
-				std::cout << "Upload : " << app.second.upload / (1024.f) << "KB" << '\n';*/
 			}
 			pipe.WriteMessage(vectorFinished(MT_STATUS_APP_DATA_USAGE));
 		}
 
-		if (!pipe.uiOnline && pipe.readerOnline) {
-			pipe.uiOnline = CreateUserSessionProcess(uiPath.c_str(), base.c_str());
-		}
-
-		if (!pipe.isOnline && !pipe.readerOnline && !pipe.coreOnline) {
-			if (pipeWriterThread.joinable()) {
-				pipeWriterThread.join();
+		if (config::autoOpenCore.load()) {
+			if (!pipe.uiOnline && pipe.readerOnline) {
+				pipe.uiOnline = CreateUserSessionProcess(uiPath.c_str(), base.c_str());
 			}
 
-			pipeWriterThread = std::thread([&]() {
-				pipe.CreatePipe();
-				});
+			if (!pipe.isOnline && !pipe.readerOnline && !pipe.coreOnline) {
+				if (pipeWriterThread.joinable()) {
+					pipeWriterThread.join();
+				}
 
-			pipe.coreOnline = CreateUserSessionProcess(corePath.c_str(), base.c_str());
+				pipeWriterThread = std::thread([&]() {
+					pipe.CreatePipe();
+					});
 
-			if (pipeReaderThread.joinable()) {
-				pipeReaderThread.join();
+				pipe.coreOnline = CreateUserSessionProcess(corePath.c_str(), base.c_str());
+
+				if (pipeReaderThread.joinable()) {
+					pipeReaderThread.join();
+				}
+
+				pipeReaderThread = std::thread([&]() {
+					pipe.ReadPipe(pipe.coreOnline);
+					pipe.ReadMessage();
+					});
+
+				pipe.uiOnline = false;
 			}
-
-			pipeReaderThread = std::thread([&]() {
-				pipe.ReadPipe(pipe.coreOnline);
-				pipe.ReadMessage();
-				});
-
-			pipe.uiOnline = false;
-		}
-		else {	
-			//pipe.WriteMessage(RunningStatusMessage());
-
-			static float secs = 0;
-			secs++;
-
-			//pipe.WriteMessage(TimeStatusMessage(secs));
-			
 		}
 
 		std::this_thread::sleep_for(std::chrono::seconds(1));
@@ -325,6 +336,9 @@ int main() {
 			return -1;
 		}
 		return 1;
+	}
+	else {
+		StartSVC();
 	}
 
 	return 0;

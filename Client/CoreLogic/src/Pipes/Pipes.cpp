@@ -137,6 +137,15 @@ void PipesHandler::Read()
 
 			break;
 		}
+		case MT_SETTINGS_STOP_SERVICE: {
+			config::isServiceRunning.store(false);
+			break;
+		}
+		case MT_SETTINGS_CORE_AUTO_OPEN: {
+			auto autoOpenCore = ReadData<bool>(msg.payload, offset);
+			config::autoOpenCore.store(autoOpenCore);
+			break;
+		}
 		default:
 			std::cout << "received unknown msg" << std::endl;
 

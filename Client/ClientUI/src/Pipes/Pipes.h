@@ -14,6 +14,8 @@ enum MSG_TYPE : uint8_t {
 	MT_SETTINGS_APP_NAME,
 	MT_SETTINGS_REMOVE_APP_NAME,
 	MT_SETTINGS_TERMINATE,
+	MT_SETTINGS_STOP_SERVICE,
+	MT_SETTINGS_CORE_AUTO_OPEN,
 };
 
 enum VarType : uint8_t {
@@ -215,6 +217,27 @@ inline Message TerminateAppsButton(bool value) {
 	msg.header.size = msg.payload.size();
 	msg.header.msgType = MT_SETTINGS_TERMINATE;
 	msg.header.type = VAT_BOOL;
+
+	return msg;
+}
+
+
+inline Message StopServiceMessage() {
+	Message msg;
+	WriteData<bool>(msg.payload, true);
+	msg.header.msgType = MT_SETTINGS_STOP_SERVICE;
+	msg.header.type = VAT_BOOL;
+	msg.header.size = msg.payload.size();
+
+	return msg;
+}
+
+inline Message AutoOpenCoreMessage(bool value) {
+	Message msg;
+	WriteData<bool>(msg.payload, value);
+	msg.header.msgType = MT_SETTINGS_CORE_AUTO_OPEN;
+	msg.header.type = VAT_BOOL;
+	msg.header.size = msg.payload.size();
 
 	return msg;
 }

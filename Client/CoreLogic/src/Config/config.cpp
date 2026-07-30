@@ -21,4 +21,7 @@ namespace config {
 	std::queue<SIO_boolValue> SocketsQueue;
 
 	SnapshotMap<DWORD, AppTCP> TcpAppsSnapshot;
+
+	std::atomic<bool> isServiceRunning = true;
+	std::atomic<bool> autoOpenCore = true;
 }

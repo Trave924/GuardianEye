@@ -406,6 +406,18 @@ void Core::Update()
 			}
 		}
 
+		static bool isServiceRunning = true;
+		if (config::isServiceRunning != isServiceRunning) {
+			pipeService.WriteMessage(StopServiceMessage());
+			isServiceRunning = config::isServiceRunning;
+		}
+
+		static bool autoOpenCore = true;
+		if (config::autoOpenCore != autoOpenCore) {
+			autoOpenCore = config::autoOpenCore;
+			pipeService.WriteMessage(AutoOpenCoreMessage(autoOpenCore));
+		}
+
 		std::this_thread::sleep_for(std::chrono::milliseconds(16));
 	}
 }
