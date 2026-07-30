@@ -50,6 +50,9 @@ class Window {
 	std::shared_ptr<std::unordered_set<std::wstring>> appsFound;
 	std::mutex pipeMutex;
 
+	std::shared_ptr<std::unordered_map<DWORD, AppTCP>>pAppsTCP;
+	std::unordered_map<DWORD, AppTCP> appsTCP;
+
 	void WindowCreate();
 	void HandleMessages();
 
@@ -73,10 +76,11 @@ public:
 	void MainTab();
 	void AppsTab();
 	void ScreenTab();
-
+	void DataUsageTab();
 
 	void GetAppsListed();
 	void GetAppsFound();
+	void GetTcpApps();
 
 	void TableStyle();
 	void BuiltInStyle1();

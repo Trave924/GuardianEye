@@ -14,6 +14,22 @@ struct AppFound {
 	AppFound() = default;
 };
 
+
+#pragma pack(push, 1)
+struct AppTCP
+{
+	std::wstring wName;
+	std::string name;
+	DWORD PID;
+	float download = 0;
+	float upload = 0;
+
+	AppTCP(DWORD pid, uint64_t download, uint64_t upload) : PID(pid), download(download), upload(upload) {}
+	AppTCP(DWORD pid, uint64_t download, uint64_t upload, std::wstring wName) : PID(pid), download(download), upload(upload), wName(wName), name(std::string(wName.begin(), wName.end())) {}
+	AppTCP() = default;
+};
+#pragma pack(pop)
+
 namespace config {
 	extern int WINDOW_X, WINDOW_Y, WINDOW_W, WINDOW_H, SCREEN_W, SCREEN_H;
 	extern int FULL_WINDOW_X, FULL_WINDOW_Y;
@@ -32,4 +48,6 @@ namespace config {
 	extern std::string url;
 
 	extern std::atomic<float> diffTime;
+
+	extern SnapshotMap<DWORD, AppTCP> TcpAppsSnapshot;
 }

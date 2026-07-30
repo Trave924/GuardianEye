@@ -146,6 +146,27 @@ void PipesHandler::ReadMessage()
 			}
 			break;
 		}
+		case MT_STATUS_APP_DATA_USAGE_WITH_NAME: {
+			static std::unordered_map<DWORD, AppTCP> apps;
+
+			if ((unsigned int)msg.header.type == VAT_BOOL) {
+				{
+					std::lock_guard<std::mutex>lock(pipeMutex);
+					config::TcpAppsSnapshot.Publish(std::move(apps));
+				}
+				apps.clear();
+			}
+			else {
+				auto pid = ReadData<DWORD>(msg.payload, offset);
+				auto download = ReadData<float>(msg.payload, offset);
+				auto upload = ReadData<float>(msg.payload, offset);
+				auto wName = ReadWideString(msg.payload, offset);
+
+				apps[pid] = AppTCP(pid, download, upload, wName);
+			}
+
+			break;
+		}
 		default:
 			std::cout << "received unknown msg" << std::endl;
 			break;

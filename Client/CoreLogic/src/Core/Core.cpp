@@ -418,6 +418,19 @@ void Core::Update()
 			pipeService.WriteMessage(AutoOpenCoreMessage(autoOpenCore));
 		}
 
+		if (appsTcpNewData) {
+			/*for (auto& app : appsTCP) {
+				std::cout << "=======================" << std::endl;
+				std::wcout << "Process Name : " << app.second.wName << std::endl;
+				std::cout << "Download : " << app.second.download << std::endl;
+				std::cout << "Upload : " << app.second.upload << std::endl;
+			}*/
+			for (auto& app : appsTCP) {
+				pipeUI.WriteMessage(TcpVectorMessageWithName(app.second));
+			}
+			pipeUI.WriteMessage(vectorFinished(MT_STATUS_APP_DATA_USAGE_WITH_NAME));
+		}
+
 		std::this_thread::sleep_for(std::chrono::milliseconds(16));
 	}
 }

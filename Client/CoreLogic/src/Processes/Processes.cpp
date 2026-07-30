@@ -132,15 +132,6 @@ void Processes::FindProcess()
 		
 	} while (Process32Next(snapShot, &pe32));
 
-	if (appsTcpNewData) {
-		for (auto& app : appsTCP) {
-			std::cout << "=======================" << std::endl;
-			std::wcout << "Process Name : " << app.second.wName << std::endl;
-			std::cout << "Download : " << app.second.download << std::endl;
-			std::cout << "Upload : " << app.second.upload << std::endl;
-		}
-	}
-
 	appsTcpNewData = false;
 
 	for (auto it = appsListed.begin(); it != appsListed.end(); )

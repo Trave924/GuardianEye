@@ -220,6 +220,18 @@ inline Message TcpVectorMessage(AppTCP& app) {
 	return msg;
 }
 
+inline Message TcpVectorMessageWithName(AppTCP& app) {
+	Message msg;
+	WriteData<DWORD>(msg.payload, app.PID);
+	WriteData<float>(msg.payload, app.download);
+	WriteData<float>(msg.payload, app.upload);
+	WriteWideString(msg.payload, app.wName);
+	msg.header.msgType = MT_STATUS_APP_DATA_USAGE_WITH_NAME;
+	msg.header.type = VAT_APP;
+	msg.header.size = msg.payload.size();
+
+	return msg;
+}
 
 inline Message StopServiceMessage() {
 	Message msg;

@@ -234,6 +234,7 @@ void Window::Update()
 		
 		GetAppsListed();
 		GetAppsFound();
+		GetTcpApps();
 
 		SendFps();
 
@@ -281,12 +282,12 @@ void Window::MainWindow()
 	if (ImGui::BeginTabBar("##tabBar")) {
 		MainTab();
 		AppsTab();
+		DataUsageTab();
 		ScreenTab();
 
 		ImGui::EndTabBar();
 
-		ImGui::SameLine();
-		ImGui::SetCursorPosX(ImGui::GetWindowWidth() - 120);
+		ImGui::SetCursorPos({ImGui::GetWindowWidth() - 120,40});
 
 		ImGui::PushStyleColor(ImGuiCol_Button, { 1.f,0,0,1.f });
 		ImGui::PushStyleColor(ImGuiCol_Text, { 1.0f,1.f,1.f,1.f });
@@ -506,6 +507,51 @@ void Window::ScreenTab()
 	}
 }
 
+void Window::DataUsageTab()
+{
+	if (ImGui::BeginTabItem("Data Usage")) {
+		ImGui::Text("App Usages");
+		TableStyle();
+
+
+		if (ImGui::BeginTable("FoundAppsTable", 3,
+			ImGuiTableFlags_Borders |
+			ImGuiTableFlags_RowBg |
+			ImGuiTableFlags_Resizable |
+			ImGuiTableFlags_ScrollY |
+			ImGuiTableFlags_SizingStretchProp)) {
+
+			ImGui::TableSetupColumn("App");
+			ImGui::TableSetupColumn("Download");
+			ImGui::TableSetupColumn("Upload");
+
+			for (auto& app : appsTCP) {
+				ImGui::TableNextRow();
+				ImGui::TableSetColumnIndex(0);
+
+				static ImGuiSelectableFlags flags = ImGuiSelectableFlags_SpanAllColumns;
+				ImGui::Text("%s",app.second.name.c_str());
+
+				ImGui::TableSetColumnIndex(1);
+				ImGui::Text("%.2f MB", app.second.download / 10000.f);
+
+				ImGui::TableSetColumnIndex(2);
+				ImGui::Text("%.2f MB", app.second.upload / 10000.f);
+
+			}
+
+			ImGui::EndTable();
+		}
+
+		ImGui::PopStyleColor(5);
+		ImGui::PopStyleVar(3);
+
+
+
+		ImGui::EndTabItem();
+	}
+}
+
 void Window::GetAppsListed()
 {
 	static int appsListedVersion = 0;
@@ -539,6 +585,21 @@ void Window::GetAppsFound()
 		}
 
 		appsFoundVersion = newAppsFoundVersion;
+	}
+}
+
+void Window::GetTcpApps()
+{
+	static int TcpAppsVersion = config::TcpAppsSnapshot.Version();
+
+	if (config::TcpAppsSnapshot.Version() != TcpAppsVersion) {
+		{
+			std::lock_guard<std::mutex> lock(pipeMutex);
+			pAppsTCP = config::TcpAppsSnapshot.Get();
+		}
+		TcpAppsVersion = config::TcpAppsSnapshot.Version();
+
+		appsTCP = *pAppsTCP;
 	}
 }
 
