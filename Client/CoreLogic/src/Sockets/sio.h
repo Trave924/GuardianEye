@@ -10,6 +10,11 @@ inline void SioSendApp(sio::message::list& msg, const AppFound& app) {
 	msg.push(sio::double_message::create(static_cast<double>(app.timeStarted)));
 }
 
+inline void SioSendAppTCP(sio::message::list & msg, const AppTCP& app) {
+	msg.push(sio::string_message::create(app.name));
+	msg.push(sio::double_message::create(app.download));
+	msg.push(sio::double_message::create(static_cast<double>(app.upload)));
+}
 
 //inline void SendFoundApp(sio::message::list& msg, const std::string app) {
 //	msg.push(sio::string_message::create(app));
@@ -28,6 +33,8 @@ class SIO {
 	sio::client client;
 
 public:
+	std::string HWID;
+
 	SIO();
 	~SIO() = default;
 

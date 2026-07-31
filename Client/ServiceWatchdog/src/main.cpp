@@ -332,15 +332,18 @@ int main() {
 	}
 
 	if (!FoundSVC()) {
+		std::cout << "failed to find service\n";
 		if (!CreateSVC()) {
-			return -1;
+			std::cout << "failed to create service\n";
+			std::cin.get();
 		}
-		return 1;
 	}
 	else {
 		StartSVC();
+		std::cout << "Service started\n";
 	}
 
+	
 	return 0;
 }
 

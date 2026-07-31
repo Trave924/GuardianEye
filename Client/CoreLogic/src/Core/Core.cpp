@@ -372,6 +372,7 @@ void Core::Update()
 		if (appsListedSnapshot.Version() != appsListedVersion) {
 			appsListed = appsListedSnapshot.Get();
 			SIO_MESSAGE message;
+			message.msg.push(sio::string_message::create(mgr.socket.HWID));
 			for (auto& app : *appsListed) {
 				pipeUI.WriteMessage(AppMessage(app.second));
 				message.Push(SioSendApp, app.second);
@@ -384,6 +385,7 @@ void Core::Update()
 		if (appsFoundSnapshot.Version() != appsFoundVersion) {
 			appsFound = appsFoundSnapshot.Get();
 			SIO_MESSAGE message;
+			message.msg.push(sio::string_message::create(mgr.socket.HWID));
 			for (auto& app : *appsFound) {
 				pipeUI.WriteMessage(AppFoundName(app.first));
 				message.Push(SioSendApp, app.second);
@@ -425,9 +427,13 @@ void Core::Update()
 				std::cout << "Download : " << app.second.download << std::endl;
 				std::cout << "Upload : " << app.second.upload << std::endl;
 			}*/
+			SIO_MESSAGE message;
+			message.msg.push(sio::string_message::create(mgr.socket.HWID));
 			for (auto& app : appsTCP) {
 				pipeUI.WriteMessage(TcpVectorMessageWithName(app.second));
+				message.Push(SioSendAppTCP, app.second);
 			}
+			mgr.socket.SentMessage(message.msg, "TcpApps");
 			pipeUI.WriteMessage(vectorFinished(MT_STATUS_APP_DATA_USAGE_WITH_NAME));
 		}
 

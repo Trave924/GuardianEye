@@ -53,7 +53,8 @@ io.on("connection", (socket) => {
 				await device.save();
 			}
 
-			// Let any open registration page know a device is ready to be claimed
+			socket.hwid = hwid;
+
 			if (!device.claimed) {
 				io.emit("PendingDevice", { hwid: device.hwid });
 			}
@@ -67,7 +68,98 @@ io.on("connection", (socket) => {
 	});
 
 	socket.on("FoundApps", (data) => {
-		console.log(data);
+		//console.log(data);
+	});
+
+	socket.on("TcpApps", async (data) => {
+		if (data.length > 0) {
+			let hwid = data[0];
+			const sessions = [];
+
+			for (let i = 1; i < data.length;) {
+				if (data[i] == "") {
+					i += 3;
+					continue;
+				}
+				sessions.push({
+					name: data[i++],
+					download: Number(data[i++]),
+					upload: Number(data[i++])
+				});
+			}
+
+			for (const s of sessions) {
+				const result = await Device.updateOne(
+					{
+						hwid,
+						"session.name": s.name
+					},
+					{
+						$set: {
+							"session.$.download": s.download,
+							"session.$.upload": s.upload
+						}
+					}
+				);
+
+				if (result.matchedCount === 0) {
+					await Device.updateOne(
+						{ hwid },
+						{
+							$push: {
+								session: s
+							}
+						}
+					);
+				}
+			}
+
+		}
+	});
+
+	socket.on("disconnect", async (reason) => {
+		let hwid = socket.hwid;
+		const device = await Device.findOne({ hwid });
+		if (!device) {
+			console.log("failed to add session data usage");
+			return;
+		}
+
+		for (const s of device.session) {
+			const result = await Device.updateOne(
+				{
+					hwid,
+					"full.name": s.name
+				},
+				{
+					$inc: {
+						"full.$.download": s.download,
+						"full.$.upload": s.upload
+					}
+				}
+			);
+
+			if (result.matchedCount === 0) {
+				await Device.updateOne(
+					{ hwid },
+					{
+						$push: {
+							full: s
+						}
+					}
+				);
+			}
+		}
+
+		await Device.updateOne(
+			{ hwid },
+			{
+				$set: {
+					session: []
+				}
+			}
+		);
+
 	});
 
 	socket.on("SettingTerminateButton", (data) => {

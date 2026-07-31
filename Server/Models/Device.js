@@ -21,6 +21,35 @@ const deviceSchema = new mongoose.Schema(
             type: Date,
             default: Date.now,
         },
+        session: [{
+            name: {
+                type: String,
+                default: "",
+            },
+            download: {
+                type: Number,
+                default: 0,
+            },
+            upload: {
+                type: Number,
+                default: 0,
+            }
+        }],
+        full: [{
+            name: {
+                type: String,
+                default: 0,
+            },
+            download: {
+                type: Number,
+                default: 0,
+            },
+            upload: {
+                type: Number,
+                default: 0,
+            }
+        }],
+
     },
     { timestamps: true }
 );
