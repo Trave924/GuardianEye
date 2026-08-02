@@ -6,6 +6,7 @@ enum MSG_TYPE : uint8_t {
 	MT_STATUS_RUNNING,
 	MT_STATUS_TIME,
 	MT_STATUS_APP,
+	MT_STATUS_APP_FOUND,
 	MT_STATUS_APP_REMOVE,
 	MT_STATUS_APP_DATA_USAGE,
 	MT_STATUS_APP_DATA_USAGE_WITH_NAME,
@@ -161,7 +162,7 @@ inline Message AppMessage(AppFound& app) {
 	return msg;
 }
 
-inline Message AppNameSearchMessage(std::wstring& name) {
+inline Message AppNameSearchMessage(std::wstring name) {
 	Message msg;
 	WriteWideString(msg.payload, name);
 
@@ -251,7 +252,7 @@ class PipesHandler {
 	HANDLE pipeReader;
 	std::mutex pipeMutex;
 
-	std::unordered_set<std::wstring> appsFound;
+	std::unordered_map<std::wstring,AppFound> appsFound;
 
 public:
 	PipesHandler() = default;

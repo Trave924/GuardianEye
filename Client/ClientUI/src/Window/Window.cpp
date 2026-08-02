@@ -454,7 +454,7 @@ void Window::AppsTab()
 		TableStyle();
 
 		
-		if (ImGui::BeginTable("FoundAppsTable", 1,
+		if (ImGui::BeginTable("FoundAppsTable", 2,
 			ImGuiTableFlags_Borders |
 			ImGuiTableFlags_RowBg |
 			ImGuiTableFlags_Resizable |
@@ -462,17 +462,20 @@ void Window::AppsTab()
 			ImGuiTableFlags_SizingStretchProp)) {
 
 			ImGui::TableSetupColumn("Name");
+			ImGui::TableSetupColumn("Time");
 
 			for (auto& app : *appsFound) {
 				ImGui::TableNextRow();
 				ImGui::TableSetColumnIndex(0);
 
 				static ImGuiSelectableFlags flags = ImGuiSelectableFlags_SpanAllColumns;
-				ImGui::Selectable(std::string(app.begin(), app.end()).c_str(), false, flags);
+				ImGui::Selectable(app.second.name.c_str(), false, flags);
 				if (ImGui::IsItemClicked()) {
-					auto name = std::wstring(app.begin(), app.end());
-					pipe.WriteMessage(AppNameSearchMessage(name));
+					pipe.WriteMessage(AppNameSearchMessage(app.first));
 				}
+
+				ImGui::TableSetColumnIndex(1);
+				ImGui::Text("%f", app.second.timeStarted + timePassed * 1000.f);
 			}
 
 			ImGui::EndTable();
@@ -574,6 +577,8 @@ void Window::GetAppsFound()
 {
 	static int appsFoundVersion = 0;
 	int newAppsFoundVersion = 0;
+
+
 	{
 		std::lock_guard<std::mutex>lock(pipeMutex);
 		newAppsFoundVersion = config::appsFoundSnapshot.Version();
@@ -585,7 +590,10 @@ void Window::GetAppsFound()
 		}
 
 		appsFoundVersion = newAppsFoundVersion;
+		timePassed = 0;
 	}
+
+	timePassed += timer.DeltaTime;
 }
 
 void Window::GetTcpApps()

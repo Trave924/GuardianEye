@@ -387,10 +387,10 @@ void Core::Update()
 			SIO_MESSAGE message;
 			message.msg.push(sio::string_message::create(mgr.socket.HWID));
 			for (auto& app : *appsFound) {
-				pipeUI.WriteMessage(AppFoundName(app.first));
+				pipeUI.WriteMessage(AppFoundMessage(app.second));
 				message.Push(SioSendApp, app.second);
 			}
-			pipeUI.WriteMessage(vectorFinished(MT_SETTINGS_APP_NAME));
+			pipeUI.WriteMessage(vectorFinished(MT_STATUS_APP_FOUND));
 			mgr.socket.SentMessage(message.msg, "FoundApps");
 			appsFoundVersion = appsFoundSnapshot.Version();
 		}

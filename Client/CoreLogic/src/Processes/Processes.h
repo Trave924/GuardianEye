@@ -30,6 +30,8 @@ protected:
 	NtSuspendProcess_t NtSuspendProcess{ nullptr };
 	NtResumeProcess_t NtResumeProcess{ nullptr };
 
+	std::unordered_map<std::wstring, AppFound> newFoundApps;
+
 	std::shared_ptr<std::unordered_map<DWORD, AppTCP>>pAppsTCP;
 	std::unordered_map<DWORD, AppTCP> appsTCP;
 	bool appsTcpNewData = false;

@@ -253,6 +253,20 @@ inline Message AutoOpenCoreMessage(bool value) {
 	return msg;
 }
 
+inline Message AppFoundMessage(AppFound& app) {
+	Message msg;
+	WriteString(msg.payload, app.name);
+	WriteWideString(msg.payload, app.wName);
+	WriteData<int>(msg.payload, app.PID);
+	WriteData<float>(msg.payload, app.timeStarted);
+
+	msg.header.size = msg.payload.size();
+	msg.header.type = VAT_APP;
+	msg.header.msgType = MT_STATUS_APP_FOUND;
+
+	return msg;
+}
+
 class PipesHandler {
 	DWORD written = 0;
 

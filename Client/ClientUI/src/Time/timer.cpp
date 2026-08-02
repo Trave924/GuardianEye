@@ -14,5 +14,5 @@ void Time::Update()
 	Tick = std::chrono::duration<float>(nowTime - startTime).count();
 
 
-	lastTime = std::chrono::steady_clock::now();
+	lastTime = nowTime;
 }

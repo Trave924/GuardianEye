@@ -11,7 +11,8 @@ namespace config {
 	//std::unordered_map<int, AppFound> appsListed;
 	//std::set<std::wstring> appsFound;
 	SnapshotMap<std::wstring, AppFound> appsListedSnapshot;
-	SnapshotSet<std::wstring> appsFoundSnapshot;
+	SnapshotMap<std::wstring, AppFound> appsFoundSnapshot;
+	//SnapshotSet<std::wstring> appsFoundSnapshot;
 	int fps = 1;
 	bool captureScreen = true;
 	bool terminateApps = false;

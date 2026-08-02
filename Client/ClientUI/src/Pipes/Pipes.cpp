@@ -123,18 +123,18 @@ void PipesHandler::ReadMessage()
 			break;
 		}
 		case MT_SETTINGS_APP_NAME: {
-			if ((unsigned int)msg.header.type == VAT_BOOL) {
-				//std::cout << "vector finished" << std::endl;
-				{
-					std::lock_guard<std::mutex>lock(pipeMutex);
-					config::appsFoundSnapshot.Publish(std::move(appsFound));
-				}
-			}
-			else {
-				//std::cout << "received found app name msg" << std::endl;
-				auto name = ReadWideString(msg.payload, offset);
-				appsFound.insert(name);
-			}
+			//if ((unsigned int)msg.header.type == VAT_BOOL) {
+			//	//std::cout << "vector finished" << std::endl;
+			//	{
+			//		std::lock_guard<std::mutex>lock(pipeMutex);
+			//		config::appsFoundSnapshot.Publish(std::move(appsFound));
+			//	}
+			//}
+			//else {
+			//	//std::cout << "received found app name msg" << std::endl;
+			//	auto name = ReadWideString(msg.payload, offset);
+			//	appsFound.insert(name);
+			//}
 			break;
 		}
 		case MT_STATUS_APP_REMOVE: {
@@ -165,6 +165,23 @@ void PipesHandler::ReadMessage()
 				apps[pid] = AppTCP(pid, download, upload, wName);
 			}
 
+			break;
+		}
+		case MT_STATUS_APP_FOUND: {
+			if ((unsigned int)msg.header.type == VAT_BOOL) {
+				{
+					std::lock_guard<std::mutex>lock(pipeMutex);
+					config::appsFoundSnapshot.Publish(std::move(appsFound));
+				}
+			}
+			else {
+				AppFound app;
+				app.name = ReadString(msg.payload, offset);
+				app.wName = ReadWideString(msg.payload, offset);
+				app.PID = ReadData<int>(msg.payload, offset);
+				app.timeStarted = ReadData<float>(msg.payload, offset);
+				appsFound[app.wName] = app;
+			}
 			break;
 		}
 		default:

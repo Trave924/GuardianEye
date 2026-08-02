@@ -47,11 +47,13 @@ class Window {
 	int appsCount = 0;
 	std::unordered_map<int ,AppFound> apps;
 	std::shared_ptr<std::unordered_map<std::wstring, AppFound>> appsListed;
-	std::shared_ptr<std::unordered_set<std::wstring>> appsFound;
+	std::shared_ptr<std::unordered_map<std::wstring, AppFound>> appsFound;
 	std::mutex pipeMutex;
 
 	std::shared_ptr<std::unordered_map<DWORD, AppTCP>>pAppsTCP;
 	std::unordered_map<DWORD, AppTCP> appsTCP;
+
+	float timePassed = 0;
 
 	void WindowCreate();
 	void HandleMessages();

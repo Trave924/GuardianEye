@@ -40,7 +40,7 @@ namespace config {
 	//extern std::unordered_map<int, AppFound> appsListed;
 	//extern std::set<std::wstring> appsFound;
 	extern SnapshotMap<std::wstring, AppFound> appsListedSnapshot;
-	extern SnapshotSet<std::wstring> appsFoundSnapshot;
+	extern 	SnapshotMap<std::wstring, AppFound> appsFoundSnapshot;
 	extern int fps;
 	extern bool captureScreen;
 	extern bool terminateApps;
