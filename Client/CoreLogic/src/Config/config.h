@@ -54,7 +54,6 @@ namespace config {
 	extern std::unordered_set<std::wstring> appsListed;
 	extern int fps;
 	extern bool captureScreen;
-	extern std::atomic<bool> terminateApps;
 
 	extern std::string url;
 
@@ -85,7 +84,6 @@ enum MSG_TYPE : uint8_t {
 	MT_PACKET_FPS,
 	MT_SETTINGS_APP_NAME,
 	MT_SETTINGS_REMOVE_APP_NAME,
-	MT_SETTINGS_TERMINATE,
 	MT_SETTINGS_STOP_SERVICE,
 	MT_SETTINGS_CORE_AUTO_OPEN,
 	MT_SETTINGS_SELECETED_APPS_ACTION,

@@ -43,7 +43,6 @@ namespace config {
 	extern 	SnapshotMap<std::wstring, AppFound> appsFoundSnapshot;
 	extern int fps;
 	extern bool captureScreen;
-	extern bool terminateApps;
 
 	extern std::string url;
 

@@ -11,8 +11,6 @@ namespace config {
 	std::unordered_set<std::wstring> appsListed;
 	int fps = 1;
 	bool captureScreen = true;
-	std::atomic<bool> terminateApps = false;
-
 	std::string url = "http://127.0.0.1:3000";
 
 	const wchar_t* serviceName = L"GuardianEyeService";

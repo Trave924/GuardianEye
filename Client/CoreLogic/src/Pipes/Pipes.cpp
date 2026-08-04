@@ -107,16 +107,6 @@ void PipesHandler::Read()
 
 			break;
 		}
-		case MT_SETTINGS_TERMINATE: {
-			auto value = ReadData<bool>(msg.payload, offset);
-			config::terminateApps.store(value);
-
-			{
-				std::lock_guard<std::mutex>lock(pipeMutex);
-				config::SocketsQueue.push(SIO_boolValue("SettingTerminateButton", value));
-			}
-			break;
-		}
 		case MT_STATUS_APP_DATA_USAGE: {
 			static std::unordered_map<DWORD, AppTCP> apps;
 

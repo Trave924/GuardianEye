@@ -197,17 +197,6 @@ inline Message RemoveAppMessage(std::wstring& name) {
 	return msg;
 }
 
-inline Message TerminateAppsButton(bool value) {
-	Message msg;
-	WriteData<bool>(msg.payload, value);
-
-	msg.header.size = msg.payload.size();
-	msg.header.msgType = MT_SETTINGS_TERMINATE;
-	msg.header.type = VAT_BOOL;
-
-	return msg;
-}
-
 inline Message TcpVectorMessage(AppTCP& app) {
 	Message msg;
 	WriteData<DWORD>(msg.payload, app.PID);

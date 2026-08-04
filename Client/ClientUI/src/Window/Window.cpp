@@ -401,12 +401,6 @@ void Window::MainTab()
 			pipe.WriteMessage(SelectedAppsActionMessage(SelectedAppsCurrentItem));
 		}
 
-
-
-		if (ImGui::Checkbox("Terminate Blocked Apps", &config::terminateApps)) {
-			pipe.WriteMessage(TerminateAppsButton(config::terminateApps));
-		}
-
 		ImGui::Text("Listed Apps");
 
 		TableStyle();

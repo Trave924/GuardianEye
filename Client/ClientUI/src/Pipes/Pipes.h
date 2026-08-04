@@ -15,7 +15,6 @@ enum MSG_TYPE : uint8_t {
 	MT_PACKET_FPS,
 	MT_SETTINGS_APP_NAME,
 	MT_SETTINGS_REMOVE_APP_NAME,
-	MT_SETTINGS_TERMINATE,
 	MT_SETTINGS_STOP_SERVICE,
 	MT_SETTINGS_CORE_AUTO_OPEN,
 	MT_SETTINGS_SELECETED_APPS_ACTION,
@@ -209,17 +208,6 @@ inline Message RemoveAppMessage(std::wstring& name) {
 	msg.header.size = msg.payload.size();
 	msg.header.msgType = MT_STATUS_APP_REMOVE;
 	msg.header.type = VAT_WSTRING;
-
-	return msg;
-}
-
-inline Message TerminateAppsButton(bool value) {
-	Message msg;
-	WriteData<bool>(msg.payload, value);
-
-	msg.header.size = msg.payload.size();
-	msg.header.msgType = MT_SETTINGS_TERMINATE;
-	msg.header.type = VAT_BOOL;
 
 	return msg;
 }
