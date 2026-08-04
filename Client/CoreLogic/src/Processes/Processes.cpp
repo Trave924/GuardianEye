@@ -71,6 +71,11 @@ void Processes::FindProcess()
 	uint64_t newSignatureListedApps = 0x9e3779b97f4a7c15ULL;
 	//std::unordered_set<std::wstring> newFoundApps;
 	//std::unordered_map<std::wstring,AppFound> newListedApps;
+	std::unordered_map<std::wstring,bool> foundAppsRead;
+
+	static float lastTime = timer.Tick;
+
+	foundAppsRead.clear();
 
 	int n = 0;
 	do {
@@ -96,17 +101,23 @@ void Processes::FindProcess()
 			continue;
 		}
 
+
 		if (!config::appsSearching.contains(procName)) {
 			newSignatureFoundApps ^= pid;
 			newSignatureFoundApps *= 1099511628211ULL;
-			if (!newFoundApps.contains(procName)) {
-				newFoundApps[procName] = AppFound(procName, NULL, pid, timer.Tick);
-			}
-			else {
-				newFoundApps[procName].wName = procName;
-				newFoundApps[procName].name = std::string(procName.begin(), procName.end());
-				newFoundApps[procName].PID = pid;
-				newFoundApps[procName].timeStarted = timer.Tick;
+
+			if (!foundAppsRead.contains(procName)) {
+				if (!newFoundApps.contains(procName)) {
+					newFoundApps[procName] = AppFound(procName, NULL, pid, 0);
+				}
+				else {
+					newFoundApps[procName].wName = procName;
+					newFoundApps[procName].name = std::string(procName.begin(), procName.end());
+					newFoundApps[procName].PID = pid;
+					newFoundApps[procName].timeStarted += 1;
+				}
+
+				foundAppsRead[procName] = true;
 			}
 		}
 
@@ -156,8 +167,10 @@ void Processes::FindProcess()
 	}
 
 	if (lastSignatureFoundApps != newSignatureFoundApps) {
+		newFoundAppsBack = newFoundApps;
 		appsFoundSnapshot.Publish(std::move(newFoundApps));
 		lastSignatureFoundApps = newSignatureFoundApps;
+		newFoundApps = std::move(newFoundAppsBack);
 	}
 
 	if (lastSignatureListedApps != newSignatureListedApps) {
@@ -240,8 +253,11 @@ void Processes::Update()
 	while (config::isRunning) {
 
 		FindProcess();
-		if (config::terminateApps) {
-			//TermenaiteProcess();
+		if (config::selectedItemAction.load() == SelectedAppsAction_TERMINATE) {
+			ResumeProcess();
+			TermenaiteProcess();
+		}
+		else if (config::selectedItemAction.load() == SelectedAppsAction_PAUSE) {
 			SuspendProcess();
 		}
 		else {

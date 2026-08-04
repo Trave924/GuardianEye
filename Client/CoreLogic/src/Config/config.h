@@ -67,6 +67,8 @@ namespace config {
 
 	extern std::atomic<bool> isServiceRunning;
 	extern std::atomic<bool> autoOpenCore;
+
+	extern std::atomic<bool> selectedItemAction;
 }
 
 
@@ -86,4 +88,5 @@ enum MSG_TYPE : uint8_t {
 	MT_SETTINGS_TERMINATE,
 	MT_SETTINGS_STOP_SERVICE,
 	MT_SETTINGS_CORE_AUTO_OPEN,
+	MT_SETTINGS_SELECETED_APPS_ACTION,
 };

@@ -7,6 +7,12 @@
 typedef LONG(NTAPI* NtSuspendProcess_t)(HANDLE);
 typedef LONG(NTAPI* NtResumeProcess_t)(HANDLE);
 
+enum SelectedAppsAction {
+	SelectedAppsAction_NOTHING,
+	SelectedAppsAction_TERMINATE,
+	SelectedAppsAction_PAUSE,
+};
+
 class Processes {
 
 protected:
@@ -31,6 +37,7 @@ protected:
 	NtResumeProcess_t NtResumeProcess{ nullptr };
 
 	std::unordered_map<std::wstring, AppFound> newFoundApps;
+	std::unordered_map<std::wstring, AppFound> newFoundAppsBack;
 
 	std::shared_ptr<std::unordered_map<DWORD, AppTCP>>pAppsTCP;
 	std::unordered_map<DWORD, AppTCP> appsTCP;

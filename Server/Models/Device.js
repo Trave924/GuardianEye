@@ -21,6 +21,16 @@ const deviceSchema = new mongoose.Schema(
             type: Date,
             default: Date.now,
         },
+        times: [{
+            name: {
+                type: String,
+                default: "",
+            },
+            time: {
+                type: Number,
+                default: 0,
+            }
+        }],
         session: [{
             name: {
                 type: String,

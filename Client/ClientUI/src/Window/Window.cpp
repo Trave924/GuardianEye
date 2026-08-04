@@ -393,6 +393,16 @@ void Window::MainTab()
 		}
 
 		ImGui::Spacing();
+
+		static const char* items[] = { "Nothing", "Terminate", "Pause" };
+		static int SelectedAppsCurrentItem = 0;
+
+		if (ImGui::Combo("Selcted Apps", &SelectedAppsCurrentItem, items, IM_ARRAYSIZE(items))) {
+			pipe.WriteMessage(SelectedAppsActionMessage(SelectedAppsCurrentItem));
+		}
+
+
+
 		if (ImGui::Checkbox("Terminate Blocked Apps", &config::terminateApps)) {
 			pipe.WriteMessage(TerminateAppsButton(config::terminateApps));
 		}

@@ -18,6 +18,7 @@ enum MSG_TYPE : uint8_t {
 	MT_SETTINGS_TERMINATE,
 	MT_SETTINGS_STOP_SERVICE,
 	MT_SETTINGS_CORE_AUTO_OPEN,
+	MT_SETTINGS_SELECETED_APPS_ACTION,
 };
 
 enum VarType : uint8_t {
@@ -239,6 +240,17 @@ inline Message AutoOpenCoreMessage(bool value) {
 	WriteData<bool>(msg.payload, value);
 	msg.header.msgType = MT_SETTINGS_CORE_AUTO_OPEN;
 	msg.header.type = VAT_BOOL;
+	msg.header.size = msg.payload.size();
+
+	return msg;
+}
+
+inline Message SelectedAppsActionMessage(int item) {
+	Message msg;
+
+	WriteData<int>(msg.payload, item);
+	msg.header.msgType = MT_SETTINGS_SELECETED_APPS_ACTION;
+	msg.header.type = VAT_INT;
 	msg.header.size = msg.payload.size();
 
 	return msg;

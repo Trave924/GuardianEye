@@ -146,6 +146,11 @@ void PipesHandler::Read()
 			config::autoOpenCore.store(autoOpenCore);
 			break;
 		}
+		case MT_SETTINGS_SELECETED_APPS_ACTION: {
+			auto item = ReadData<int>(msg.payload, offset);
+			config::selectedItemAction.store(item);
+			break;
+		}
 		default:
 			std::cout << "received unknown msg" << std::endl;
 

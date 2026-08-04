@@ -4,9 +4,9 @@
 
 
 inline void SioSendApp(sio::message::list& msg, const AppFound& app) {
-	msg.push(sio::bool_message::create(app.isOpen));
+	//msg.push(sio::bool_message::create(app.isOpen));
 	msg.push(sio::string_message::create(app.name));
-	msg.push(sio::int_message::create(app.PID));
+	//msg.push(sio::int_message::create(app.PID));
 	msg.push(sio::double_message::create(static_cast<double>(app.timeStarted)));
 }
 

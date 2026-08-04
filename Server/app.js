@@ -67,8 +67,48 @@ io.on("connection", (socket) => {
 		console.log(data);
 	});
 
-	socket.on("FoundApps", (data) => {
-		//console.log(data);
+	socket.on("FoundApps", async (data) => {
+		if (data.length > 0) {
+			let hwid = data[0];
+			const times = [];
+
+			for (let i = 1; i < data.length;) {
+				if (data[i] == "") {
+					i += 2;
+					continue;
+				}
+				times.push({
+					name: data[i++],
+					time: Number(data[i++]),
+				});
+			}
+
+			for (const time of times) {
+				const result = await Device.updateOne(
+					{
+						hwid,
+						"times.name": time.name
+					},
+					{
+						$set: {
+							"times.$.time": time.time,
+						}
+					}
+				);
+
+				if (result.matchedCount === 0) {
+					await Device.updateOne(
+						{ hwid },
+						{
+							$push: {
+								times: time
+							}
+						}
+					);
+				}
+			}
+
+		}
 	});
 
 	socket.on("TcpApps", async (data) => {
