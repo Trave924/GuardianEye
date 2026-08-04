@@ -388,9 +388,6 @@ void Core::Update()
 			message.msg.push(sio::string_message::create(mgr.socket.HWID));
 			for (auto& app : *appsFound) {
 				pipeUI.WriteMessage(AppFoundMessage(app.second));
-				std::cout << app.second.name << std::endl;
-				std::cout << app.second.timeStarted << std::endl;
-
 				message.Push(SioSendApp, app.second);
 			}
 			pipeUI.WriteMessage(vectorFinished(MT_STATUS_APP_FOUND));
