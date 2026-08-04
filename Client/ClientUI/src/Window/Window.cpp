@@ -425,8 +425,6 @@ void Window::MainTab()
 				ImGui::TableSetColumnIndex(0);
 				ImGui::Selectable(app.second.name.c_str(), false, flags);
 				if (ImGui::IsItemClicked()) {
-					//auto name = std::wstring(app.second.wName.begin(), app.second.wName.end());
-					//std::wcout << name << std::endl;
 					pipe.WriteMessage(RemoveAppNameSearchMessage(app.second.wName));
 				}
 				
@@ -479,7 +477,12 @@ void Window::AppsTab()
 				}
 
 				ImGui::TableSetColumnIndex(1);
-				ImGui::Text("%f", app.second.timeStarted + timePassed * 1000.f);
+
+				int time = static_cast<int>(app.second.timeStarted + timePassed * 1000.f);
+				int secs = time % 60;
+				int mins = (time / 60) % 60;
+				int hours = time / (60 * 60);
+				ImGui::Text("%02d:%02d:%02d", hours, mins, secs);
 			}
 
 			ImGui::EndTable();

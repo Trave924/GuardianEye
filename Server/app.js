@@ -19,6 +19,7 @@ const app = express();
 app.use(express.json());
 app.use("/auth", AuthRoute);
 app.use("/", express.static("./public/Main"));
+app.use("/login.html", express.static("./public/Login"));
 app.use(MainPageRoute);
 
 const expressServer = app.listen(process.env.PORT, () => {
