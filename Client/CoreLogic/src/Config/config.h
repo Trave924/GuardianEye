@@ -67,7 +67,7 @@ namespace config {
 	extern std::atomic<bool> isServiceRunning;
 	extern std::atomic<bool> autoOpenCore;
 
-	extern std::atomic<bool> selectedItemAction;
+	extern std::atomic<int> selectedItemAction;
 }
 
 

@@ -23,5 +23,5 @@ namespace config {
 	std::atomic<bool> isServiceRunning = true;
 	std::atomic<bool> autoOpenCore = true;
 
-	std::atomic<bool> selectedItemAction;
+	std::atomic<int> selectedItemAction;
 }
