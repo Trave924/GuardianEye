@@ -16,6 +16,9 @@
 #include <fstream>
 #include <unordered_set>
 #include <queue>
+#include <array>
+#include <iomanip>
+#include <sstream>
 
 #include <d3d11.h>
 #include <d3d11_1.h>
@@ -41,3 +44,6 @@ extern "C" {
 
 #include <evntrace.h>
 #include <evntcons.h>
+
+#include <curl/curl.h>
+#include <openssl/evp.h>

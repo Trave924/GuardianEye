@@ -35,7 +35,7 @@
                 <h3>البث المباشر للشاشة</h3>
                 <p class="desc">شوف شاشة الجهاز المرتبط لحظة بلحظة</p>
                 <div class="screen-frame" id="screenFrame">
-                    <video id="video" autoplay controls></video>
+                    <video id="video" autoplay></video>
                     <div class="empty-state" id="screenEmpty">
                         <div class="icon">◎</div>
                         <div>لسه مفيش بث نشط من الجهاز</div>
@@ -45,12 +45,14 @@
 
             <div class="card">
                 <h3>استخدام التطبيقات</h3>
-                <p class="desc">آخر البرامج والألعاب اللي اتفتحت على الجهاز</p>
-                <div class="empty-state">
+                <p class="desc">البرامج والألعاب اللي اتفتحت على الجهاز ومدتها</p>
+                <div class="empty-state" id="appsEmpty">
                     <div class="icon">▤</div>
                     <div>لسه مفيش بيانات استخدام وصلت من الجهاز</div>
                 </div>
+                <div class="list" id="appsList" style="display:none"></div>
             </div>
+
         </div>
 
         <div class="col">
@@ -81,6 +83,16 @@
                     <div class="icon">◷</div>
                     <div>لسه مفيش بيانات وقت شاشة</div>
                 </div>
+            </div>
+
+            <div class="card">
+                <h3>استخدام الإنترنت</h3>
+                <p class="desc">مقدار التحميل والرفع لكل تطبيق</p>
+                <div class="empty-state" id="tcpEmpty">
+                    <div class="icon">⇅</div>
+                    <div>لسه مفيش بيانات شبكة وصلت من الجهاز</div>
+                </div>
+                <div class="list" id="tcpList" style="display:none"></div>
             </div>
         </div>
     </main>

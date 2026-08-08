@@ -301,6 +301,7 @@ void Core::ScreenCapture()
 		if (texture) {
 			MapFrame();
 			EncodeFrame();
+			ReadPackets();
 		}
 
 		duplication->ReleaseFrame();
@@ -326,6 +327,14 @@ void Core::Update()
 				//pipeUI.WriteMessage(RunningStatusMessage());
 			}
 			lastTick = timer.Tick;
+		}
+
+		static double versionCheckTimer = -600.f;
+		if (timer.Tick - versionCheckTimer >= 600.f) {
+			sio::message::list msg(sio::int_message::create(0));
+			msg.push(sio::string_message::create(config::version));
+			mgr.socket.SentMessage(msg, "VersionCheck");
+			versionCheckTimer = timer.Tick;
 		}
 
 		if (!pipeService.isOnline) {
@@ -421,12 +430,6 @@ void Core::Update()
 		}
 
 		if (appsTcpNewData) {
-			/*for (auto& app : appsTCP) {
-				std::cout << "=======================" << std::endl;
-				std::wcout << "Process Name : " << app.second.wName << std::endl;
-				std::cout << "Download : " << app.second.download << std::endl;
-				std::cout << "Upload : " << app.second.upload << std::endl;
-			}*/
 			SIO_MESSAGE message;
 			message.msg.push(sio::string_message::create(mgr.socket.HWID));
 			for (auto& app : appsTCP) {

@@ -24,4 +24,6 @@ namespace config {
 	std::atomic<bool> autoOpenCore = true;
 
 	std::atomic<int> selectedItemAction;
+
+	std::string version = "0.9.1";
 }

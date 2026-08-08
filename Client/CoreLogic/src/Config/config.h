@@ -68,6 +68,8 @@ namespace config {
 	extern std::atomic<bool> autoOpenCore;
 
 	extern std::atomic<int> selectedItemAction;
+
+	extern std::string version;
 }
 
 
