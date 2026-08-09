@@ -216,8 +216,8 @@ void WINAPI ServiceMain(DWORD argc, LPTSTR* argv)
 	GetModuleFileNameW(nullptr, exePath, MAX_PATH);
 	std::filesystem::path base = std::filesystem::path(exePath).parent_path();
 
-	std::wstring corePath = (base / L"Core.exe").wstring();
-	std::wstring uiPath = (base / L"UI.exe").wstring();
+	std::wstring corePath = (base / L"bin/Core.exe").wstring();
+	std::wstring uiPath = (base / L"bin/UI.exe").wstring();
 
 	pipeWriterThread = std::thread([&]() {
 		pipe.CreatePipe();
