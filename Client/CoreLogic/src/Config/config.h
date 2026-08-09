@@ -70,6 +70,7 @@ namespace config {
 	extern std::atomic<int> selectedItemAction;
 
 	extern std::string version;
+	extern std::atomic<bool> updateNow;
 }
 
 
@@ -87,6 +88,7 @@ enum MSG_TYPE : uint8_t {
 	MT_SETTINGS_APP_NAME,
 	MT_SETTINGS_REMOVE_APP_NAME,
 	MT_SETTINGS_STOP_SERVICE,
+	MT_SETTINGS_STOP_UI,
 	MT_SETTINGS_CORE_AUTO_OPEN,
 	MT_SETTINGS_SELECETED_APPS_ACTION,
 };

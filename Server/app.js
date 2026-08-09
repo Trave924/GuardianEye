@@ -19,9 +19,9 @@ await connectDB();
 const app = express();
 
 const version = "0.9.11"
-const coreHash = "054f06fecddfae709b1bf5943ba4713c7c0cc96b82efd0bfe5bdefcede5904af"
-const uiHash = "c56cfb9ed499dc658b750128c127879737c6d3523e990bbaf05daedcca2ad450"
-const serviceHash = "2bf2ae06bab80911b9ac38d39cc0526f6029df4bf6a6b1ce5d7703c52e057827"
+const coreHash = "5855b4ad79598bd9c105591dfef59b768df3c54442d87b854503d7732b1feaae"
+const uiHash = "07fda4bfc32e65ceecc50dae4d8b1d856ab9592e388396d77cea2abe80bae591"
+const serviceHash = "891ccb791f781eb67125ec4a0655e6c5662cbd6c704b14e2ef37a4f36b2ad5c8"
 
 app.use(express.json());
 app.use("/auth", AuthRoute);

@@ -440,6 +440,12 @@ void Core::Update()
 			pipeUI.WriteMessage(vectorFinished(MT_STATUS_APP_DATA_USAGE_WITH_NAME));
 		}
 
+		if (config::updateNow.load()) {
+			pipeUI.WriteMessage(StopUiMessage());
+			pipeService.WriteMessage(StopServiceMessage());
+			std::exit(0);
+		}
+
 		std::this_thread::sleep_for(std::chrono::milliseconds(16));
 	}
 }

@@ -184,6 +184,10 @@ void PipesHandler::ReadMessage()
 			}
 			break;
 		}
+		case MT_SETTINGS_STOP_UI: {
+			std::exit(0);
+			break;
+		}
 		default:
 			std::cout << "received unknown msg" << std::endl;
 			break;

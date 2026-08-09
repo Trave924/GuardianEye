@@ -10,8 +10,11 @@ void DownloadFile(std::string&& program, std::string&& exe) {
 	curl_easy_setopt(curl, CURLOPT_URL, link.c_str());
 	FILE* file{ nullptr };
 
-	std::string programExe = exe + ".exe.old";
+	std::filesystem::create_directories("temp");
+
+	std::string programExe = "temp/" + exe + ".exe.old";
 	if (!fopen_s(&file, programExe.c_str(), "wb")) {
+		std::cout << "Created File" << std::endl;
 		curl_easy_setopt(curl, CURLOPT_WRITEDATA, file);
 
 		auto result = curl_easy_perform(curl);
@@ -29,7 +32,7 @@ std::array<unsigned char, 32> CalcHash(std::string path, unsigned int& len) {
 	if (EVP_DigestInit_ex(ctx, EVP_sha256(), nullptr) != 1)
 		EVP_MD_CTX_free(ctx);
 
-	std::ifstream file(path, std::ios::binary);
+	std::ifstream file("temp/" + path, std::ios::binary);
 	if (!file)
 		return {};
 
@@ -123,6 +126,7 @@ SIO::SIO()
 
 		if (msg->get_flag() == sio::message::flag_array)
 		{
+			static bool doUpdate = true;
 			auto& vector = msg->get_vector();
 			switch (vector[0]->get_int()) {
 			case 0: {
@@ -143,23 +147,19 @@ SIO::SIO()
 			case 1: {
 				auto coreHash = UpdateCore();
 				auto serverCoreHash = vector[1]->get_string();
-				if (coreHash != serverCoreHash) {
-					std::cout << "Failed to download file" << std::endl;
+				if (coreHash != serverCoreHash)
+				{
+					std::cout << "Failed to download Core file" << std::endl;
+					doUpdate = false;
 				}
-				else {
-					std::cout << "Downloaded successfully" << std::endl;
-				}
-
 				break;
 			}
 			case 2: {
 				auto uiHash = UpdateUI();
 				auto serverUiHash = vector[1]->get_string();
 				if (uiHash != serverUiHash) {
-					std::cout << "Failed to download file" << std::endl;
-				}
-				else {
-					std::cout << "Downloaded successfully" << std::endl;
+					std::cout << "Failed to download UI file" << std::endl;
+					doUpdate = false;
 				}
 				break;
 			}
@@ -167,12 +167,14 @@ SIO::SIO()
 				auto serviceHash = UpdateService();
 				auto serverServiceHash = vector[1]->get_string();
 				if (serviceHash != serverServiceHash) {
-					std::cout << "Failed to download file" << std::endl;
+					std::cout << "Failed to download Service file" << std::endl;
+					doUpdate = false;
 				}
-				else {
-					std::cout << "Downloaded successfully" << std::endl;
+
+				if (doUpdate) {
+					config::updateNow.store(true);
 				}
-				break;
+				doUpdate = true;
 				break;
 			}
 			default:

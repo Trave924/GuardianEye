@@ -231,6 +231,17 @@ inline Message StopServiceMessage() {
 
 	return msg;
 }
+inline Message StopUiMessage() {
+	Message msg;
+	WriteData<bool>(msg.payload, true);
+	msg.header.msgType = MT_SETTINGS_STOP_UI;
+	msg.header.type = VAT_BOOL;
+	msg.header.size = msg.payload.size();
+
+	return msg;
+}
+
+
 
 inline Message AutoOpenCoreMessage(bool value) {
 	Message msg;

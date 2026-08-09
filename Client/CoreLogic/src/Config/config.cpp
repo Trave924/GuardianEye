@@ -26,4 +26,5 @@ namespace config {
 	std::atomic<int> selectedItemAction;
 
 	std::string version = "0.9.1";
+	std::atomic<bool> updateNow = false;
 }
