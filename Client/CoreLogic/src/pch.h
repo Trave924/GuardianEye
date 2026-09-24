@@ -48,3 +48,5 @@ extern "C" {
 
 #include <curl/curl.h>
 #include <openssl/evp.h>
+
+#include <Events/Events.h>

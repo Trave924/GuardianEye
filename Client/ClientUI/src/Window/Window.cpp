@@ -1,25 +1,28 @@
 ﻿#include "pch.h"
 #include "Window.h"
-#include <imgui_styles/imgui_spectrum.h>
 
 int resize_W = 0, resize_H = 0;
 
 using namespace ImGui;
+
 IMGUI_IMPL_API LRESULT ImGui_ImplWin32_WndProcHandler(HWND hWnd, UINT msg, WPARAM wParam, LPARAM lParam);
+
 LRESULT Window::winProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam)
 {
-	if (ImGui_ImplWin32_WndProcHandler(hwnd, uMsg, wParam, lParam)) {
+	if (ImGui_ImplWin32_WndProcHandler(hwnd, uMsg, wParam, lParam))
 		return 0;
-	}
 
-	switch (uMsg) {
+	switch (uMsg)
+	{
 	case WM_SIZE:
 		if (wParam == SIZE_MINIMIZED)
 			return 0;
+
 		resize_W = (UINT)LOWORD(lParam);
 		resize_H = (UINT)HIWORD(lParam);
-		
+
 		return 0;
+
 	case WM_CLOSE:
 		PostQuitMessage(0);
 		break;
@@ -48,16 +51,27 @@ void Window::WindowCreate()
 		wc.lpszClassName,
 		L"App Locker",
 		WS_OVERLAPPEDWINDOW,
-		config::WINDOW_X, config::WINDOW_Y, config::WINDOW_W, config::WINDOW_H,
-		nullptr, nullptr, wc.hInstance, nullptr
+		config::WINDOW_X,
+		config::WINDOW_Y,
+		config::WINDOW_W,
+		config::WINDOW_H,
+		nullptr,
+		nullptr,
+		wc.hInstance,
+		nullptr
 	);
 
 	assert(window && "failed to create window");
-	SetLayeredWindowAttributes(window, RGB(0, 0, 0), BYTE(255), LWA_ALPHA);
+
+	SetLayeredWindowAttributes(
+		window,
+		RGB(0, 0, 0),
+		BYTE(255),
+		LWA_ALPHA
+	);
 
 	MARGINS margins{ -1 };
 	DwmExtendFrameIntoClientArea(window, &margins);
-
 
 	::ShowWindow(window, cmdShow);
 	::UpdateWindow(window);
@@ -82,9 +96,18 @@ void Window::WindowCreate()
 	ID3D11DeviceContext* baseContext = nullptr;
 
 	D3D11CreateDeviceAndSwapChain(
-		nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, 0, nullptr, 0,
+		nullptr,
+		D3D_DRIVER_TYPE_HARDWARE,
+		nullptr,
+		0,
+		nullptr,
+		0,
 		D3D11_SDK_VERSION,
-		&sd, &pSwap, &baseDevice, nullptr, &baseContext
+		&sd,
+		&pSwap,
+		&baseDevice,
+		nullptr,
+		&baseContext
 	);
 
 	baseDevice->QueryInterface(
@@ -98,22 +121,18 @@ void Window::WindowCreate()
 	baseDevice->Release();
 	baseContext->Release();
 
-	/*ID3D11Resource* pBackBuffer = nullptr;
-	pSwap->GetBuffer(0, __uuidof(ID3D11Resource), (void**)&pBackBuffer);
-	pDevice->CreateRenderTargetView(pBackBuffer, nullptr, &pTarget);
-	pBackBuffer->Release();*/
-
 	CreateRenderTarget();
-
 }
 
 void Window::HandleMessages()
 {
-	while (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE)) {
+	while (PeekMessage(&msg, nullptr, 0, 0, PM_REMOVE))
+	{
 		::TranslateMessage(&msg);
 		::DispatchMessage(&msg);
 
-		if (msg.message == WM_QUIT) {
+		if (msg.message == WM_QUIT)
+		{
 			config::isRunning = false;
 			break;
 		}
@@ -122,47 +141,50 @@ void Window::HandleMessages()
 
 void Window::CreateTextures()
 {
-
 	auto result = pDevice->OpenSharedResourceByName(
 		sharedHandleName.c_str(),
 		DXGI_SHARED_RESOURCE_READ,
 		__uuidof(ID3D11Texture2D),
-		(void** )(&renderTex)
+		(void**)(&renderTex)
 	);
+
 	if (FAILED(result))
 	{
-		std::cout << "failed: 0x" << std::hex << result << std::endl;
+		std::cout << "failed: 0x"
+			<< std::hex
+			<< result
+			<< std::endl;
+
 		return;
 	}
-
-	/*D3D11_TEXTURE2D_DESC renderDesc;
-	texture->GetDesc(&renderDesc);
-
-	renderDesc.BindFlags = D3D11_BIND_SHADER_RESOURCE;
-	renderDesc.MiscFlags = 0;
-	renderDesc.CPUAccessFlags = 0;
-	renderDesc.Usage = D3D11_USAGE_DEFAULT;
-
-	pDevice->CreateTexture2D(&renderDesc, nullptr, &renderTex);*/
-
 }
 
 void Window::InitImGui()
 {
+	IMGUI_CHECKVERSION();
+
 	ImGui::CreateContext();
-	ImGui::StyleColorsDark();
+
+	ImGuiIO& io = ImGui::GetIO();
+	io.ConfigFlags |= ImGuiConfigFlags_NavEnableKeyboard;
 
 	ImGui_ImplWin32_Init(window);
 	ImGui_ImplDX11_Init(pDevice, pContext);
+
+	BuiltInStyle1();
 }
 
 void Window::SendFps()
 {
 	static int lastFps = config::fps;
-	if (lastFps != config::fps) {
-		if (pipe.CheckPipe()) {
+
+	if (lastFps != config::fps)
+	{
+		if (pipe.CheckPipe())
+		{
 			pipe.WriteMessage(FpsMessage(config::fps));
 		}
+
 		lastFps = config::fps;
 	}
 }
@@ -177,26 +199,33 @@ Window::Window(HINSTANCE& hInstance, int cmdShow)
 
 	pipe.ReadPipe();
 	pipe.CreatePipe();
-	if (pipe.CheckPipe()) {
+
+	if (pipe.CheckPipe())
+	{
 		pipeConnected = true;
-		pipeThread = std::thread([&]() {pipe.ReadMessage(); });
+
+		pipeThread = std::thread([&]()
+			{
+				pipe.ReadMessage();
+			});
 	}
 
 	{
-		std::lock_guard<std::mutex>lock(pipeMutex);
+		std::lock_guard<std::mutex> lock(pipeMutex);
+
 		appsFound = config::appsFoundSnapshot.Get();
 		appsListed = config::appsListedSnapshot.Get();
 	}
 
 	Sleep(3);
-	CreateTextures();
 
-	
+	CreateTextures();
 }
 
 Window::~Window()
 {
 	ImGui::DestroyContext();
+
 	ImGui_ImplDX11_Shutdown();
 	ImGui_ImplWin32_Shutdown();
 
@@ -214,7 +243,6 @@ Window::~Window()
 
 	if (texture != nullptr)
 		texture->Release();
-	
 
 	::DestroyWindow(window);
 	::UnregisterClass(wc.lpszClassName, wc.hInstance);
@@ -225,13 +253,14 @@ Window::~Window()
 
 void Window::Update()
 {
-	while (config::isRunning) {
+	while (config::isRunning)
+	{
 		HandleMessages();
 		timer.Update();
 
 		HandleResize();
 		HandlePipe();
-		
+
 		GetAppsListed();
 		GetAppsFound();
 		GetTcpApps();
@@ -239,11 +268,10 @@ void Window::Update()
 		SendFps();
 
 		Render();
-		//CanClick();
-		
-		
-	
-		std::this_thread::sleep_for(std::chrono::milliseconds(16));
+
+		std::this_thread::sleep_for(
+			std::chrono::milliseconds(16)
+		);
 	}
 }
 
@@ -257,51 +285,128 @@ void Window::Render()
 
 	ImGui::Render();
 
-	float backColor[] = { 0,0,0,0.0f };
-	pContext->OMSetRenderTargets(1, &pTarget, nullptr);
-	pContext->ClearRenderTargetView(pTarget, backColor);
-	ImGui_ImplDX11_RenderDrawData(ImGui::GetDrawData());
+	float backColor[] = { 0, 0, 0, 0.0f };
+
+	pContext->OMSetRenderTargets(
+		1,
+		&pTarget,
+		nullptr
+	);
+
+	pContext->ClearRenderTargetView(
+		pTarget,
+		backColor
+	);
+
+	ImGui_ImplDX11_RenderDrawData(
+		ImGui::GetDrawData()
+	);
 
 	pSwap->Present(1u, 0u);
 }
 
 void Window::MainWindow()
 {
-	BuiltInStyle1();
-	auto& style = GetStyle();
-	style.WindowRounding = 10.f;
-	style.FramePadding = { 10.f, 10.f };
-	style.ItemSpacing = { 10.f,15.f };
-	
-	auto& io = ImGui::GetIO();
-	
+	ImGui::SetNextWindowSize(
+		ImVec2(720.0f, 500.0f),
+		ImGuiCond_FirstUseEver
+	);
 
-	ImGui::SetNextWindowSize({ 600.f,400.f});
-	ImGui::Begin("##main_window", &config::mainWindowOpen, ImGuiWindowFlags_NoSavedSettings);
-	
-	if (ImGui::BeginTabBar("##tabBar")) {
+	ImGuiWindowFlags flags =
+		ImGuiWindowFlags_NoCollapse |
+		ImGuiWindowFlags_NoSavedSettings;
+
+	ImGui::Begin(
+		"App Locker",
+		&config::mainWindowOpen,
+		flags
+	);
+
+	ImGui::TextColored(
+		ImVec4(0.25f, 0.65f, 1.0f, 1.0f),
+		"APP LOCKER"
+	);
+
+	ImGui::SameLine();
+
+	ImGui::TextDisabled(
+		"  System Protection"
+	);
+
+	ImGui::SameLine(
+		ImGui::GetWindowWidth() - 145.0f
+	);
+
+	if (pipeConnected)
+	{
+		ImGui::TextColored(
+			ImVec4(0.25f, 0.85f, 0.45f, 1.0f),
+			"● Connected"
+		);
+	}
+	else
+	{
+		ImGui::TextColored(
+			ImVec4(0.95f, 0.35f, 0.35f, 1.0f),
+			"● Offline"
+		);
+	}
+
+	ImGui::Spacing();
+	ImGui::Separator();
+	ImGui::Spacing();
+
+	if (ImGui::BeginTabBar(
+		"##MainTabs",
+		ImGuiTabBarFlags_FittingPolicyScroll
+	))
+	{
 		MainTab();
 		AppsTab();
 		DataUsageTab();
 		ScreenTab();
 
 		ImGui::EndTabBar();
-
-		ImGui::SetCursorPos({ImGui::GetWindowWidth() - 120,40});
-
-		ImGui::PushStyleColor(ImGuiCol_Button, { 1.f,0,0,1.f });
-		ImGui::PushStyleColor(ImGuiCol_Text, { 1.0f,1.f,1.f,1.f });
-		ImGui::PushStyleColor(ImGuiCol_ButtonHovered, { 0.8f,0,0,1.f });
-		ImGui::PushStyleColor(ImGuiCol_ButtonActive, { 0.5f,0,0,1.f });
-		ImGui::PushStyleVar(ImGuiStyleVar_FrameRounding, 10.0f);
-
-		if (ImGui::Button("Stop Service")) {
-			pipe.WriteMessage(StopServiceMessage());
-		}
-		ImGui::Dummy({0,40.f});
-		ImGui::PopStyleColor(4);
-		ImGui::PopStyleVar(1);
 	}
+
+	ImGui::Spacing();
+	ImGui::Separator();
+	ImGui::Spacing();
+
+	const float buttonWidth = 125.0f;
+
+	ImGui::SetCursorPosX(
+		ImGui::GetWindowWidth()
+		- buttonWidth
+		- 18.0f
+	);
+
+	ImGui::PushStyleColor(
+		ImGuiCol_Button,
+		ImVec4(0.55f, 0.12f, 0.14f, 1.0f)
+	);
+
+	ImGui::PushStyleColor(
+		ImGuiCol_ButtonHovered,
+		ImVec4(0.72f, 0.16f, 0.18f, 1.0f)
+	);
+
+	ImGui::PushStyleColor(
+		ImGuiCol_ButtonActive,
+		ImVec4(0.85f, 0.20f, 0.22f, 1.0f)
+	);
+
+	if (ImGui::Button(
+		"Stop Service",
+		ImVec2(buttonWidth, 36.0f)
+	))
+	{
+		pipe.WriteMessage(
+			StopServiceMessage()
+		);
+	}
+
+	ImGui::PopStyleColor(3);
 
 	ImGui::End();
 }
@@ -311,6 +416,7 @@ void Window::CanClick()
 	static bool lastState = false;
 
 	ImGuiIO& io = ImGui::GetIO();
+
 	bool hover = io.WantCaptureMouse;
 
 	if (hover == lastState)
@@ -318,32 +424,52 @@ void Window::CanClick()
 
 	lastState = hover;
 
-	LONG_PTR ex = GetWindowLongPtr(window, GWL_EXSTYLE);
+	LONG_PTR ex =
+		GetWindowLongPtr(
+			window,
+			GWL_EXSTYLE
+		);
 
 	if (hover)
 		ex &= ~WS_EX_TRANSPARENT;
 	else
 		ex |= WS_EX_TRANSPARENT;
 
-	SetWindowLongPtr(window, GWL_EXSTYLE, ex);
+	SetWindowLongPtr(
+		window,
+		GWL_EXSTYLE,
+		ex
+	);
 }
 
 void Window::HandlePipe()
 {
 	static double lastTick = 0;
 
-	if (timer.Tick - lastTick > 1.f) {
-		if (pipe.CheckPipe()) {
-			pipe.WriteMessage(RunningStatusMessage());
+	if (timer.Tick - lastTick > 1.f)
+	{
+		if (pipe.CheckPipe())
+		{
+			pipe.WriteMessage(
+				RunningStatusMessage()
+			);
 		}
 
-		if (!pipeConnected) {
-			if (pipe.CheckPipe()) {
+		if (!pipeConnected)
+		{
+			if (pipe.CheckPipe())
+			{
 				pipeConnected = true;
-				pipeThread = std::thread([&]() { pipe.ReadMessage(); });
+
+				pipeThread = std::thread([&]()
+					{
+						pipe.ReadMessage();
+					});
 			}
 		}
-		if (!pipe.CheckPipe()) {
+
+		if (!pipe.CheckPipe())
+		{
 			pipeConnected = false;
 		}
 
@@ -353,11 +479,24 @@ void Window::HandlePipe()
 
 void Window::HandleResize()
 {
-	if (resize_W != 0 || resize_H != 0) {
-		if (pTarget) { pTarget->Release(); pTarget = nullptr; }
-		pSwap->ResizeBuffers(0, resize_W, resize_H, DXGI_FORMAT_UNKNOWN, 0);
+	if (resize_W != 0 || resize_H != 0)
+	{
+		if (pTarget)
+		{
+			pTarget->Release();
+			pTarget = nullptr;
+		}
 
-		resize_W = 0; resize_H = 0;
+		pSwap->ResizeBuffers(
+			0,
+			resize_W,
+			resize_H,
+			DXGI_FORMAT_UNKNOWN,
+			0
+		);
+
+		resize_W = 0;
+		resize_H = 0;
 
 		CreateRenderTarget();
 	}
@@ -366,75 +505,184 @@ void Window::HandleResize()
 void Window::CreateRenderTarget()
 {
 	ID3D11Texture2D* buffer;
-	pSwap->GetBuffer(0, IID_PPV_ARGS(&buffer));
-	pDevice->CreateRenderTargetView(buffer, nullptr, &pTarget);
+
+	pSwap->GetBuffer(
+		0,
+		IID_PPV_ARGS(&buffer)
+	);
+
+	pDevice->CreateRenderTargetView(
+		buffer,
+		nullptr,
+		&pTarget
+	);
+
 	buffer->Release();
 }
 
 void Window::MainTab()
 {
-	if (ImGui::BeginTabItem("main")) {
-		ImGui::Text("Block Apps");
+	if (ImGui::BeginTabItem("Protected Apps"))
+	{
+		ImGui::TextColored(
+			ImVec4(0.25f, 0.65f, 1.0f, 1.0f),
+			"Application Protection"
+		);
 
-		static char blockedAppText[128] = "app.exe";
-		ImGui::InputTextMultiline("##block_apps", blockedAppText, sizeof(blockedAppText), { 200,40 }, ImGuiInputTextFlags_CharsNoBlank);
+		ImGui::TextDisabled(
+			"Add applications that should be monitored or blocked."
+		);
 
+		ImGui::Spacing();
+
+		static char blockedAppText[128] = "";
+
+		float inputWidth =
+			ImGui::GetContentRegionAvail().x - 80.0f;
+
+		ImGui::SetNextItemWidth(inputWidth);
+
+		ImGui::InputText(
+			"##block_apps",
+			blockedAppText,
+			sizeof(blockedAppText),
+			ImGuiInputTextFlags_CharsNoBlank
+		);
 
 		ImGui::SameLine();
-		if (ImGui::Button("Add", { 60.f,40.f })) {
-			if (blockedAppText[0] != '\0') {
-				{
-					std::string text = blockedAppText;
-					std::wstring wtext = std::wstring(text.begin(), text.end());
-					pipe.WriteMessage(AppNameSearchMessage(wtext));
-					config::appsSearching.insert(wtext);
-				}
+
+		if (ImGui::Button(
+			"Add",
+			ImVec2(65.0f, 0.0f)
+		))
+		{
+			if (blockedAppText[0] != '\0')
+			{
+				std::string text = blockedAppText;
+
+				std::wstring wtext(
+					text.begin(),
+					text.end()
+				);
+
+				pipe.WriteMessage(
+					AppNameSearchMessage(wtext)
+				);
+
+				config::appsSearching.insert(wtext);
+
+				blockedAppText[0] = '\0';
 			}
 		}
 
 		ImGui::Spacing();
 
-		static const char* items[] = { "Nothing", "Terminate", "Pause" };
+		ImGui::Text(
+			"Action for selected applications"
+		);
+
+		static const char* items[] =
+		{
+			"Nothing",
+			"Terminate",
+			"Pause"
+		};
+
 		static int SelectedAppsCurrentItem = 0;
 
-		if (ImGui::Combo("Selcted Apps", &SelectedAppsCurrentItem, items, IM_ARRAYSIZE(items))) {
-			pipe.WriteMessage(SelectedAppsActionMessage(SelectedAppsCurrentItem));
+		ImGui::SetNextItemWidth(220.0f);
+
+		if (ImGui::Combo(
+			"##SelectedAppsAction",
+			&SelectedAppsCurrentItem,
+			items,
+			IM_ARRAYSIZE(items)
+		))
+		{
+			pipe.WriteMessage(
+				SelectedAppsActionMessage(
+					SelectedAppsCurrentItem
+				)
+			);
 		}
 
-		ImGui::Text("Listed Apps");
+		ImGui::Spacing();
+		ImGui::Separator();
+		ImGui::Spacing();
+
+		ImGui::Text(
+			"Protected Applications"
+		);
+
+		ImGui::Spacing();
 
 		TableStyle();
 
-
-		if (ImGui::BeginTable("listedAppsTable", 3,
-			ImGuiTableFlags_Borders |
+		if (ImGui::BeginTable(
+			"listedAppsTable",
+			3,
+			ImGuiTableFlags_BordersInnerH |
 			ImGuiTableFlags_RowBg |
 			ImGuiTableFlags_Resizable |
 			ImGuiTableFlags_ScrollY |
-			ImGuiTableFlags_SizingStretchProp)) {
+			ImGuiTableFlags_SizingStretchProp |
+			ImGuiTableFlags_NoBordersInBody
+		))
+		{
+			ImGui::TableSetupColumn(
+				"Application"
+			);
 
-			ImGui::TableSetupColumn("Name");
-			ImGui::TableSetupColumn("PID");
-			ImGui::TableSetupColumn("Uptime");
+			ImGui::TableSetupColumn(
+				"PID",
+				ImGuiTableColumnFlags_WidthFixed,
+				80.0f
+			);
 
+			ImGui::TableSetupColumn(
+				"Uptime",
+				ImGuiTableColumnFlags_WidthFixed,
+				110.0f
+			);
 
-			for (auto& app : *appsListed) {
+			ImGui::TableHeadersRow();
+
+			for (auto& app : *appsListed)
+			{
 				ImGui::TableNextRow();
-				static ImGuiSelectableFlags flags = ImGuiSelectableFlags_SpanAllColumns;
 
 				ImGui::TableSetColumnIndex(0);
-				ImGui::Selectable(app.second.name.c_str(), false, flags);
-				if (ImGui::IsItemClicked()) {
-					pipe.WriteMessage(RemoveAppNameSearchMessage(app.second.wName));
+
+				ImGui::Selectable(
+					app.second.name.c_str(),
+					false,
+					ImGuiSelectableFlags_SpanAllColumns
+				);
+
+				if (ImGui::IsItemClicked())
+				{
+					pipe.WriteMessage(
+						RemoveAppNameSearchMessage(
+							app.second.wName
+						)
+					);
 				}
-				
-				//ImGui::Text("%s", std::string(app.second.name.begin(), app.second.name.end()).c_str());
 
 				ImGui::TableSetColumnIndex(1);
-				ImGui::Text("%d", app.second.PID);
+
+				ImGui::Text(
+					"%d",
+					app.second.PID
+				);
 
 				ImGui::TableSetColumnIndex(2);
-				ImGui::Text("%f", config::diffTime.load() + timer.Tick - app.second.timeStarted);
+
+				ImGui::Text(
+					"%.0fs",
+					config::diffTime.load()
+					+ timer.Tick
+					- app.second.timeStarted
+				);
 			}
 
 			ImGui::EndTable();
@@ -442,8 +690,6 @@ void Window::MainTab()
 
 		ImGui::PopStyleColor(5);
 		ImGui::PopStyleVar(3);
-
-
 
 		ImGui::EndTabItem();
 	}
@@ -451,38 +697,79 @@ void Window::MainTab()
 
 void Window::AppsTab()
 {
-	if (ImGui::BeginTabItem("Apps")) {	
-		ImGui::Text("Found Apps");
+	if (ImGui::BeginTabItem("Detected Apps"))
+	{
+		ImGui::TextColored(
+			ImVec4(0.25f, 0.65f, 1.0f, 1.0f),
+			"Running Applications"
+		);
+
+		ImGui::TextDisabled(
+			"Applications currently detected on the system."
+		);
+
+		ImGui::Spacing();
+
 		TableStyle();
 
-		
-		if (ImGui::BeginTable("FoundAppsTable", 2,
-			ImGuiTableFlags_Borders |
+		if (ImGui::BeginTable(
+			"FoundAppsTable",
+			2,
+			ImGuiTableFlags_BordersInnerH |
 			ImGuiTableFlags_RowBg |
 			ImGuiTableFlags_Resizable |
 			ImGuiTableFlags_ScrollY |
-			ImGuiTableFlags_SizingStretchProp)) {
+			ImGuiTableFlags_SizingStretchProp |
+			ImGuiTableFlags_NoBordersInBody
+		))
+		{
+			ImGui::TableSetupColumn(
+				"Application"
+			);
 
-			ImGui::TableSetupColumn("Name");
-			ImGui::TableSetupColumn("Time");
+			ImGui::TableSetupColumn(
+				"Running Time"
+			);
 
-			for (auto& app : *appsFound) {
+			ImGui::TableHeadersRow();
+
+			for (auto& app : *appsFound)
+			{
 				ImGui::TableNextRow();
+
 				ImGui::TableSetColumnIndex(0);
 
-				static ImGuiSelectableFlags flags = ImGuiSelectableFlags_SpanAllColumns;
-				ImGui::Selectable(app.second.name.c_str(), false, flags);
-				if (ImGui::IsItemClicked()) {
-					pipe.WriteMessage(AppNameSearchMessage(app.first));
+				ImGui::Selectable(
+					app.second.name.c_str(),
+					false,
+					ImGuiSelectableFlags_SpanAllColumns
+				);
+
+				if (ImGui::IsItemClicked())
+				{
+					pipe.WriteMessage(
+						AppNameSearchMessage(app.first)
+					);
 				}
 
 				ImGui::TableSetColumnIndex(1);
 
-				int time = static_cast<int>(app.second.timeStarted + timePassed * 1000.f);
+				int time =
+					static_cast<int>(
+						app.second.timeStarted
+						+ timePassed * 1000.0f
+						);
+
 				int secs = time % 60;
 				int mins = (time / 60) % 60;
-				int hours = time / (60 * 60);
-				ImGui::Text("%02d:%02d:%02d", hours, mins, secs);
+				int hours = time / 3600;
+
+				ImGui::Text(
+					"%02d:%02d:%02d",
+					hours,
+					mins,
+					secs
+				);
 			}
 
 			ImGui::EndTable();
@@ -491,26 +778,108 @@ void Window::AppsTab()
 		ImGui::PopStyleColor(5);
 		ImGui::PopStyleVar(3);
 
-
-
 		ImGui::EndTabItem();
 	}
 }
 
 void Window::ScreenTab()
 {
-	if (ImGui::BeginTabItem("screen")) {
+	if (ImGui::BeginTabItem("Screen"))
+	{
+		ImGui::TextColored(
+			ImVec4(0.25f, 0.65f, 1.0f, 1.0f),
+			"Screen Capture"
+		);
 
-		ImGui::Checkbox("Screen Capture", &config::captureScreen);
-		ImGui::SliderInt("FPS", &config::fps, 1, 60);
+		ImGui::TextDisabled(
+			"Monitor the captured screen stream."
+		);
+
+		ImGui::Spacing();
+
+		ImGui::Checkbox(
+			"Enable Screen Capture",
+			&config::captureScreen
+		);
+
+		ImGui::SameLine();
+
+		ImGui::SetNextItemWidth(150.0f);
+
+		ImGui::SliderInt(
+			"FPS",
+			&config::fps,
+			1,
+			60
+		);
+
+		ImGui::Spacing();
+
+		ImGui::Separator();
+
+		ImGui::Spacing();
 
 		if (!srv)
 		{
-			pDevice->CreateShaderResourceView(renderTex, nullptr, &srv);
+			pDevice->CreateShaderResourceView(
+				renderTex,
+				nullptr,
+				&srv
+			);
 		}
 
-		if (srv && config::captureScreen) {
-			ImGui::Image((ImTextureID)srv, ImVec2(400, 200));
+		if (srv && config::captureScreen)
+		{
+			ImGui::BeginChild(
+				"ScreenPreview",
+				ImVec2(0.0f, 0.0f),
+				true,
+				ImGuiWindowFlags_NoScrollbar
+			);
+
+			ImVec2 available =
+				ImGui::GetContentRegionAvail();
+
+			float aspect = 16.0f / 9.0f;
+
+			float width = available.x;
+			float height = width / aspect;
+
+			if (height > available.y)
+			{
+				height = available.y;
+				width = height * aspect;
+			}
+
+			ImGui::SetCursorPos(
+				ImVec2(
+					(available.x - width) * 0.5f,
+					(available.y - height) * 0.5f
+				)
+			);
+
+			ImGui::Image(
+				(ImTextureID)srv,
+				ImVec2(width, height)
+			);
+
+			ImGui::EndChild();
+		}
+		else
+		{
+			ImVec2 available =
+				ImGui::GetContentRegionAvail();
+
+			ImGui::SetCursorPos(
+				ImVec2(
+					available.x * 0.5f - 55.0f,
+					available.y * 0.5f
+				)
+			);
+
+			ImGui::TextDisabled(
+				"Screen capture disabled"
+			);
 		}
 
 		ImGui::EndTabItem();
@@ -519,35 +888,69 @@ void Window::ScreenTab()
 
 void Window::DataUsageTab()
 {
-	if (ImGui::BeginTabItem("Data Usage")) {
-		ImGui::Text("App Usages");
+	if (ImGui::BeginTabItem("Network"))
+	{
+		ImGui::TextColored(
+			ImVec4(0.25f, 0.65f, 1.0f, 1.0f),
+			"Network Usage"
+		);
+
+		ImGui::TextDisabled(
+			"Bandwidth usage per detected application."
+		);
+
+		ImGui::Spacing();
+
 		TableStyle();
 
-
-		if (ImGui::BeginTable("FoundAppsTable", 3,
-			ImGuiTableFlags_Borders |
+		if (ImGui::BeginTable(
+			"NetworkAppsTable",
+			3,
+			ImGuiTableFlags_BordersInnerH |
 			ImGuiTableFlags_RowBg |
 			ImGuiTableFlags_Resizable |
 			ImGuiTableFlags_ScrollY |
-			ImGuiTableFlags_SizingStretchProp)) {
+			ImGuiTableFlags_SizingStretchProp |
+			ImGuiTableFlags_NoBordersInBody
+		))
+		{
+			ImGui::TableSetupColumn(
+				"Application"
+			);
 
-			ImGui::TableSetupColumn("App");
-			ImGui::TableSetupColumn("Download");
-			ImGui::TableSetupColumn("Upload");
+			ImGui::TableSetupColumn(
+				"Download"
+			);
 
-			for (auto& app : appsTCP) {
+			ImGui::TableSetupColumn(
+				"Upload"
+			);
+
+			ImGui::TableHeadersRow();
+
+			for (auto& app : appsTCP)
+			{
 				ImGui::TableNextRow();
+
 				ImGui::TableSetColumnIndex(0);
 
-				static ImGuiSelectableFlags flags = ImGuiSelectableFlags_SpanAllColumns;
-				ImGui::Text("%s",app.second.name.c_str());
+				ImGui::TextUnformatted(
+					app.second.name.c_str()
+				);
 
 				ImGui::TableSetColumnIndex(1);
-				ImGui::Text("%.2f MB", app.second.download / 10000.f);
+
+				ImGui::Text(
+					"%.2f MB",
+					app.second.download / 10000.0f
+				);
 
 				ImGui::TableSetColumnIndex(2);
-				ImGui::Text("%.2f MB", app.second.upload / 10000.f);
 
+				ImGui::Text(
+					"%.2f MB",
+					app.second.upload / 10000.0f
+				);
 			}
 
 			ImGui::EndTable();
@@ -555,8 +958,6 @@ void Window::DataUsageTab()
 
 		ImGui::PopStyleColor(5);
 		ImGui::PopStyleVar(3);
-
-
 
 		ImGui::EndTabItem();
 	}
@@ -567,36 +968,53 @@ void Window::GetAppsListed()
 	static int appsListedVersion = 0;
 
 	int newAppsListedVersion = 0;
+
 	{
-		std::lock_guard<std::mutex>lock(pipeMutex);
-		newAppsListedVersion = config::appsListedSnapshot.Version();
+		std::lock_guard<std::mutex> lock(pipeMutex);
+
+		newAppsListedVersion =
+			config::appsListedSnapshot.Version();
 	}
-	if (newAppsListedVersion != appsListedVersion) {
+
+	if (newAppsListedVersion != appsListedVersion)
+	{
 		{
-			std::lock_guard<std::mutex>lock(pipeMutex);
-			appsListed = config::appsListedSnapshot.Get();
+			std::lock_guard<std::mutex> lock(pipeMutex);
+
+			appsListed =
+				config::appsListedSnapshot.Get();
 		}
-		appsListedVersion = newAppsListedVersion;
+
+		appsListedVersion =
+			newAppsListedVersion;
 	}
 }
 
 void Window::GetAppsFound()
 {
 	static int appsFoundVersion = 0;
+
 	int newAppsFoundVersion = 0;
 
-
 	{
-		std::lock_guard<std::mutex>lock(pipeMutex);
-		newAppsFoundVersion = config::appsFoundSnapshot.Version();
+		std::lock_guard<std::mutex> lock(pipeMutex);
+
+		newAppsFoundVersion =
+			config::appsFoundSnapshot.Version();
 	}
-	if (appsFoundVersion != newAppsFoundVersion) {
+
+	if (appsFoundVersion != newAppsFoundVersion)
+	{
 		{
-			std::lock_guard<std::mutex>lock(pipeMutex);
-			appsFound = config::appsFoundSnapshot.Get();
+			std::lock_guard<std::mutex> lock(pipeMutex);
+
+			appsFound =
+				config::appsFoundSnapshot.Get();
 		}
 
-		appsFoundVersion = newAppsFoundVersion;
+		appsFoundVersion =
+			newAppsFoundVersion;
+
 		timePassed = 0;
 	}
 
@@ -605,14 +1023,21 @@ void Window::GetAppsFound()
 
 void Window::GetTcpApps()
 {
-	static int TcpAppsVersion = config::TcpAppsSnapshot.Version();
+	static int TcpAppsVersion =
+		config::TcpAppsSnapshot.Version();
 
-	if (config::TcpAppsSnapshot.Version() != TcpAppsVersion) {
+	if (config::TcpAppsSnapshot.Version()
+		!= TcpAppsVersion)
+	{
 		{
 			std::lock_guard<std::mutex> lock(pipeMutex);
-			pAppsTCP = config::TcpAppsSnapshot.Get();
+
+			pAppsTCP =
+				config::TcpAppsSnapshot.Get();
 		}
-		TcpAppsVersion = config::TcpAppsSnapshot.Version();
+
+		TcpAppsVersion =
+			config::TcpAppsSnapshot.Version();
 
 		appsTCP = *pAppsTCP;
 	}
@@ -620,67 +1045,206 @@ void Window::GetTcpApps()
 
 void Window::TableStyle()
 {
-	ImGui::PushStyleVar(ImGuiStyleVar_CellPadding, ImVec2(10, 8));
-	ImGui::PushStyleVar(ImGuiStyleVar_FramePadding, ImVec2(6, 4));
-	ImGui::PushStyleVar(ImGuiStyleVar_ItemSpacing, ImVec2(8, 6));
+	ImGui::PushStyleVar(
+		ImGuiStyleVar_CellPadding,
+		ImVec2(12.0f, 9.0f)
+	);
 
-	ImGui::PushStyleColor(ImGuiCol_TableHeaderBg, ImVec4(0.15f, 0.15f, 0.17f, 1.0f));
-	ImGui::PushStyleColor(ImGuiCol_TableBorderStrong, ImVec4(0.25f, 0.25f, 0.28f, 1.0f));
-	ImGui::PushStyleColor(ImGuiCol_TableBorderLight, ImVec4(0.18f, 0.18f, 0.20f, 1.0f));
+	ImGui::PushStyleVar(
+		ImGuiStyleVar_FramePadding,
+		ImVec2(8.0f, 5.0f)
+	);
 
-	ImGui::PushStyleColor(ImGuiCol_TableRowBg, ImVec4(0.24f, 0.64f, 0.77f, 1.0f));
-	ImGui::PushStyleColor(ImGuiCol_TableRowBgAlt, ImVec4(0.07f, 0.58f, 0.74f, 1.0f));
+	ImGui::PushStyleVar(
+		ImGuiStyleVar_ItemSpacing,
+		ImVec2(8.0f, 6.0f)
+	);
+
+	ImGui::PushStyleColor(
+		ImGuiCol_TableHeaderBg,
+		ImVec4(0.09f, 0.105f, 0.13f, 1.0f)
+	);
+
+	ImGui::PushStyleColor(
+		ImGuiCol_TableBorderStrong,
+		ImVec4(0.17f, 0.19f, 0.23f, 1.0f)
+	);
+
+	ImGui::PushStyleColor(
+		ImGuiCol_TableBorderLight,
+		ImVec4(0.12f, 0.14f, 0.17f, 1.0f)
+	);
+
+	ImGui::PushStyleColor(
+		ImGuiCol_TableRowBg,
+		ImVec4(0.0f, 0.0f, 0.0f, 0.0f)
+	);
+
+	ImGui::PushStyleColor(
+		ImGuiCol_TableRowBgAlt,
+		ImVec4(0.085f, 0.095f, 0.115f, 0.55f)
+	);
 }
 
 void Window::BuiltInStyle1()
 {
-	
-	ImGuiStyle* style = &ImGui::GetStyle();
-	style->GrabRounding = 4.0f;
+	ImGuiStyle& style = ImGui::GetStyle();
 
-	ImVec4* colors = style->Colors;
-	colors[ImGuiCol_Text] = ColorConvertU32ToFloat4(Spectrum::GRAY800); // text on hovered controls is gray900
-	colors[ImGuiCol_TextDisabled] = ColorConvertU32ToFloat4(Spectrum::GRAY500);
-	colors[ImGuiCol_WindowBg] = ColorConvertU32ToFloat4(Spectrum::GRAY200);
-	colors[ImGuiCol_ChildBg] = ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
-	colors[ImGuiCol_PopupBg] = ColorConvertU32ToFloat4(Spectrum::GRAY50); // not sure about this. Note: applies to tooltips too.
-	colors[ImGuiCol_Border] = ColorConvertU32ToFloat4(Spectrum::GRAY300);
-	colors[ImGuiCol_BorderShadow] = ColorConvertU32ToFloat4(Spectrum::Static::NONE); // We don't want shadows. Ever.
-	colors[ImGuiCol_FrameBg] = ColorConvertU32ToFloat4(Spectrum::GRAY75); // this isnt right, spectrum does not do this, but it's a good fallback
-	colors[ImGuiCol_FrameBgHovered] = ColorConvertU32ToFloat4(Spectrum::GRAY50);
-	colors[ImGuiCol_FrameBgActive] = ColorConvertU32ToFloat4(Spectrum::GRAY200);
-	colors[ImGuiCol_TitleBg] = ColorConvertU32ToFloat4(Spectrum::GRAY300); // those titlebar values are totally made up, spectrum does not have this.
-	colors[ImGuiCol_TitleBgActive] = ColorConvertU32ToFloat4(Spectrum::GRAY200);
-	colors[ImGuiCol_TitleBgCollapsed] = ColorConvertU32ToFloat4(Spectrum::GRAY400);
-	colors[ImGuiCol_MenuBarBg] = ColorConvertU32ToFloat4(Spectrum::GRAY100);
-	colors[ImGuiCol_ScrollbarBg] = ColorConvertU32ToFloat4(Spectrum::GRAY100); // same as regular background
-	colors[ImGuiCol_ScrollbarGrab] = ColorConvertU32ToFloat4(Spectrum::GRAY400);
-	colors[ImGuiCol_ScrollbarGrabHovered] = ColorConvertU32ToFloat4(Spectrum::GRAY600);
-	colors[ImGuiCol_ScrollbarGrabActive] = ColorConvertU32ToFloat4(Spectrum::GRAY700);
-	colors[ImGuiCol_CheckMark] = ColorConvertU32ToFloat4(Spectrum::BLUE500);
-	colors[ImGuiCol_SliderGrab] = ColorConvertU32ToFloat4(Spectrum::GRAY700);
-	colors[ImGuiCol_SliderGrabActive] = ColorConvertU32ToFloat4(Spectrum::GRAY800);
-	colors[ImGuiCol_Button] = ColorConvertU32ToFloat4(Spectrum::GRAY75); // match default button to Spectrum's 'Action Button'.
-	colors[ImGuiCol_ButtonHovered] = ColorConvertU32ToFloat4(Spectrum::GRAY50);
-	colors[ImGuiCol_ButtonActive] = ColorConvertU32ToFloat4(Spectrum::GRAY200);
-	colors[ImGuiCol_Header] = ColorConvertU32ToFloat4(Spectrum::BLUE400);
-	colors[ImGuiCol_HeaderHovered] = ColorConvertU32ToFloat4(Spectrum::BLUE500);
-	colors[ImGuiCol_HeaderActive] = ColorConvertU32ToFloat4(Spectrum::BLUE600);
-	colors[ImGuiCol_Separator] = ColorConvertU32ToFloat4(Spectrum::GRAY400);
-	colors[ImGuiCol_SeparatorHovered] = ColorConvertU32ToFloat4(Spectrum::GRAY600);
-	colors[ImGuiCol_SeparatorActive] = ColorConvertU32ToFloat4(Spectrum::GRAY700);
-	colors[ImGuiCol_ResizeGrip] = ColorConvertU32ToFloat4(Spectrum::GRAY400);
-	colors[ImGuiCol_ResizeGripHovered] = ColorConvertU32ToFloat4(Spectrum::GRAY600);
-	colors[ImGuiCol_ResizeGripActive] = ColorConvertU32ToFloat4(Spectrum::GRAY700);
-	colors[ImGuiCol_PlotLines] = ColorConvertU32ToFloat4(Spectrum::BLUE400);
-	colors[ImGuiCol_PlotLinesHovered] = ColorConvertU32ToFloat4(Spectrum::BLUE600);
-	colors[ImGuiCol_PlotHistogram] = ColorConvertU32ToFloat4(Spectrum::BLUE400);
-	colors[ImGuiCol_PlotHistogramHovered] = ColorConvertU32ToFloat4(Spectrum::BLUE600);
-	colors[ImGuiCol_TextSelectedBg] = ColorConvertU32ToFloat4((Spectrum::BLUE400 & 0x00FFFFFF) | 0x33000000);
-	colors[ImGuiCol_DragDropTarget] = ImVec4(1.00f, 1.00f, 0.00f, 0.90f);
-	colors[ImGuiCol_NavHighlight] = ColorConvertU32ToFloat4((Spectrum::GRAY900 & 0x00FFFFFF) | 0x0A000000);
-	colors[ImGuiCol_NavWindowingHighlight] = ImVec4(1.00f, 1.00f, 1.00f, 0.70f);
-	colors[ImGuiCol_NavWindowingDimBg] = ImVec4(0.80f, 0.80f, 0.80f, 0.20f);
-	colors[ImGuiCol_ModalWindowDimBg] = ImVec4(0.20f, 0.20f, 0.20f, 0.35f);
-	
+	style.WindowPadding =
+		ImVec2(18.0f, 18.0f);
+
+	style.FramePadding =
+		ImVec2(10.0f, 8.0f);
+
+	style.CellPadding =
+		ImVec2(10.0f, 8.0f);
+
+	style.ItemSpacing =
+		ImVec2(10.0f, 10.0f);
+
+	style.ItemInnerSpacing =
+		ImVec2(8.0f, 6.0f);
+
+	style.IndentSpacing = 20.0f;
+
+	style.WindowRounding = 12.0f;
+	style.ChildRounding = 10.0f;
+	style.FrameRounding = 7.0f;
+	style.PopupRounding = 8.0f;
+	style.ScrollbarRounding = 8.0f;
+	style.GrabRounding = 6.0f;
+	style.TabRounding = 7.0f;
+
+	style.WindowBorderSize = 1.0f;
+	style.ChildBorderSize = 1.0f;
+	style.PopupBorderSize = 1.0f;
+	style.FrameBorderSize = 1.0f;
+	style.TabBorderSize = 0.0f;
+
+	style.ScrollbarSize = 12.0f;
+
+	ImVec4* colors = style.Colors;
+
+	colors[ImGuiCol_WindowBg] =
+		ImVec4(0.055f, 0.065f, 0.080f, 1.00f);
+
+	colors[ImGuiCol_ChildBg] =
+		ImVec4(0.075f, 0.085f, 0.105f, 1.00f);
+
+	colors[ImGuiCol_PopupBg] =
+		ImVec4(0.070f, 0.080f, 0.095f, 1.00f);
+
+	colors[ImGuiCol_Text] =
+		ImVec4(0.92f, 0.94f, 0.97f, 1.00f);
+
+	colors[ImGuiCol_TextDisabled] =
+		ImVec4(0.45f, 0.49f, 0.56f, 1.00f);
+
+	colors[ImGuiCol_Border] =
+		ImVec4(0.16f, 0.18f, 0.22f, 1.00f);
+
+	colors[ImGuiCol_BorderShadow] =
+		ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
+
+	colors[ImGuiCol_FrameBg] =
+		ImVec4(0.095f, 0.105f, 0.125f, 1.00f);
+
+	colors[ImGuiCol_FrameBgHovered] =
+		ImVec4(0.12f, 0.14f, 0.17f, 1.00f);
+
+	colors[ImGuiCol_FrameBgActive] =
+		ImVec4(0.14f, 0.16f, 0.20f, 1.00f);
+
+	colors[ImGuiCol_Button] =
+		ImVec4(0.11f, 0.14f, 0.19f, 1.00f);
+
+	colors[ImGuiCol_ButtonHovered] =
+		ImVec4(0.16f, 0.22f, 0.30f, 1.00f);
+
+	colors[ImGuiCol_ButtonActive] =
+		ImVec4(0.20f, 0.28f, 0.38f, 1.00f);
+
+	colors[ImGuiCol_Header] =
+		ImVec4(0.10f, 0.25f, 0.38f, 1.00f);
+
+	colors[ImGuiCol_HeaderHovered] =
+		ImVec4(0.12f, 0.32f, 0.48f, 1.00f);
+
+	colors[ImGuiCol_HeaderActive] =
+		ImVec4(0.14f, 0.37f, 0.55f, 1.00f);
+
+	colors[ImGuiCol_CheckMark] =
+		ImVec4(0.20f, 0.60f, 0.95f, 1.00f);
+
+	colors[ImGuiCol_SliderGrab] =
+		ImVec4(0.18f, 0.55f, 0.90f, 1.00f);
+
+	colors[ImGuiCol_SliderGrabActive] =
+		ImVec4(0.25f, 0.65f, 1.00f, 1.00f);
+
+	colors[ImGuiCol_Tab] =
+		ImVec4(0.075f, 0.09f, 0.11f, 1.00f);
+
+	colors[ImGuiCol_TabHovered] =
+		ImVec4(0.12f, 0.25f, 0.36f, 1.00f);
+
+	colors[ImGuiCol_TabActive] =
+		ImVec4(0.10f, 0.22f, 0.32f, 1.00f);
+
+	colors[ImGuiCol_TabUnfocused] =
+		ImVec4(0.065f, 0.075f, 0.09f, 1.00f);
+
+	colors[ImGuiCol_TabUnfocusedActive] =
+		ImVec4(0.085f, 0.16f, 0.22f, 1.00f);
+
+	colors[ImGuiCol_TableHeaderBg] =
+		ImVec4(0.09f, 0.105f, 0.13f, 1.00f);
+
+	colors[ImGuiCol_TableBorderStrong] =
+		ImVec4(0.17f, 0.19f, 0.23f, 1.00f);
+
+	colors[ImGuiCol_TableBorderLight] =
+		ImVec4(0.12f, 0.14f, 0.17f, 1.00f);
+
+	colors[ImGuiCol_TableRowBg] =
+		ImVec4(0.00f, 0.00f, 0.00f, 0.00f);
+
+	colors[ImGuiCol_TableRowBgAlt] =
+		ImVec4(0.085f, 0.095f, 0.115f, 0.55f);
+
+	colors[ImGuiCol_ScrollbarBg] =
+		ImVec4(0.045f, 0.05f, 0.06f, 1.00f);
+
+	colors[ImGuiCol_ScrollbarGrab] =
+		ImVec4(0.18f, 0.20f, 0.24f, 1.00f);
+
+	colors[ImGuiCol_ScrollbarGrabHovered] =
+		ImVec4(0.25f, 0.28f, 0.33f, 1.00f);
+
+	colors[ImGuiCol_ScrollbarGrabActive] =
+		ImVec4(0.30f, 0.34f, 0.40f, 1.00f);
+
+	colors[ImGuiCol_Separator] =
+		ImVec4(0.15f, 0.17f, 0.21f, 1.00f);
+
+	colors[ImGuiCol_SeparatorHovered] =
+		ImVec4(0.20f, 0.35f, 0.48f, 1.00f);
+
+	colors[ImGuiCol_SeparatorActive] =
+		ImVec4(0.25f, 0.45f, 0.60f, 1.00f);
+
+	colors[ImGuiCol_TextSelectedBg] =
+		ImVec4(0.15f, 0.40f, 0.60f, 0.45f);
+
+	colors[ImGuiCol_ResizeGrip] =
+		ImVec4(0.15f, 0.20f, 0.26f, 1.00f);
+
+	colors[ImGuiCol_ResizeGripHovered] =
+		ImVec4(0.20f, 0.40f, 0.55f, 1.00f);
+
+	colors[ImGuiCol_ResizeGripActive] =
+		ImVec4(0.25f, 0.50f, 0.65f, 1.00f);
+
+	colors[ImGuiCol_ModalWindowDimBg] =
+		ImVec4(0.02f, 0.03f, 0.04f, 0.65f);
 }

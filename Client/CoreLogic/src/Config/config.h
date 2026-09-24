@@ -53,7 +53,7 @@ namespace config {
 	extern std::unordered_set<std::wstring> appsSearching;
 	extern std::unordered_set<std::wstring> appsListed;
 	extern int fps;
-	extern bool captureScreen;
+	extern EventValue<bool> captureScreen;
 
 	extern std::string url;
 
@@ -64,13 +64,13 @@ namespace config {
 
 	extern SnapshotMap<DWORD, AppTCP> TcpAppsSnapshot;
 
-	extern std::atomic<bool> isServiceRunning;
-	extern std::atomic<bool> autoOpenCore;
+	extern EventAtomicValue<bool> isServiceRunning;
+	extern EventAtomicValue<bool> autoOpenCore;
 
 	extern std::atomic<int> selectedItemAction;
 
 	extern std::string version;
-	extern std::atomic<bool> updateNow;
+	extern EventAtomicValue<bool> updateNow;
 }
 
 

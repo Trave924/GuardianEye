@@ -10,7 +10,7 @@ namespace config {
 	std::unordered_set<std::wstring> appsSearching;
 	std::unordered_set<std::wstring> appsListed;
 	int fps = 1;
-	bool captureScreen = true;
+	EventValue<bool> captureScreen = true;
 	std::string url = "http://127.0.0.1:3000";
 
 	const wchar_t* serviceName = L"GuardianEyeService";
@@ -20,11 +20,11 @@ namespace config {
 
 	SnapshotMap<DWORD, AppTCP> TcpAppsSnapshot;
 
-	std::atomic<bool> isServiceRunning = true;
-	std::atomic<bool> autoOpenCore = true;
+	EventAtomicValue<bool> isServiceRunning = true;
+	EventAtomicValue<bool> autoOpenCore = true;
 
 	std::atomic<int> selectedItemAction;
 
 	std::string version = "0.9.1";
-	std::atomic<bool> updateNow = false;
+	EventAtomicValue<bool> updateNow = false;
 }

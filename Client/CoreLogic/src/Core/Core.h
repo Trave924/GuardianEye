@@ -4,6 +4,8 @@
 #include <Processes/Processes.h>
 #include <Manager/manager.h>
 #include <Pipes/Pipes.h>
+#include <Events/Events.h>
+
 
 
 struct OutputInfo {
@@ -84,6 +86,8 @@ class Core : public Processes {
 
 	uint8_t* mappedData{ nullptr };
 
+	EventHandler event;
+
 	void ReadMainAdapter();
 	void CreateTextures();
 	void InitEncoder();
@@ -96,6 +100,7 @@ class Core : public Processes {
 
 	void SendAppInfo();
 	
+	void InitEvents();
 public:
 	Core();
 	~Core();

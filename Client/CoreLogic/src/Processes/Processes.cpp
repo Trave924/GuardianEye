@@ -82,7 +82,6 @@ void Processes::FindProcess()
 		n++;
 		std::wstring procName = pe32.szExeFile;
 		auto pid = pe32.th32ProcessID;
-
 		if (appsTcpNewData) {
 			if ((*pAppsTCP).contains(pid)) {
 				auto download = (*pAppsTCP)[pid].download;

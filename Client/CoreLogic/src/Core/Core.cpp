@@ -234,6 +234,8 @@ Core::Core()
 	});
 
 	appsListed = appsListedSnapshot.Get();
+
+	InitEvents();
 }
 
 Core::~Core()
@@ -314,30 +316,101 @@ void Core::SendAppInfo()
 
 }
 
+void Core::InitEvents()
+{
+	event.While("ScreenCapture", When(config::captureScreen), [&]() {ScreenCapture(); }, nullptr, Timed([&]() {return (1.f / config::fps); }));
+	event.While("VersionCheck", When(true), [&]() {
+		sio::message::list msg(sio::int_message::create(0));
+		msg.push(sio::string_message::create(config::version));
+		mgr.socket.SentMessage(msg, "VersionCheck");
+	}, nullptr, Timed(600.f));
+	event.On("pipeServiceOffline", When(pipeService.isOnline, ET::EqualTo(false)), [&]() {
+		pipeService.CreatePipe();
+		pipeService.ReadPipe();
+
+		if (pipeServiceThread.joinable()) {
+			pipeServiceThread.join();
+		}
+
+		pipeServiceThread = std::thread([&]() {
+			pipeService.Read();
+		});
+	});
+	event.On("pipeUiOffline", When(pipeUI.isOnline, ET::EqualTo(false)), [&]() {
+		pipeUI.CreatePipe();
+		pipeUI.ReadPipe();
+
+		if (pipeReaderUIThread.joinable()) {
+			pipeReaderUIThread.join();
+		}
+
+		pipeReaderUIThread = std::thread([&]() {
+			pipeUI.Read();
+		});
+	});
+	// not thread safe , check later
+	event.OnChange("newApps", Change([&]() {return config::appsSearching.size(); }), [&]() {
+		for (auto& app : config::appsSearching) {
+			std::wcout << app << std::endl;
+		}
+	});
+	event.OnChange("newAppsListed", Change([&]() {return appsListedSnapshot.Version(); }), [&]() {
+		appsListed = appsListedSnapshot.Get();
+		SIO_MESSAGE message;
+		message.msg.push(sio::string_message::create(mgr.socket.HWID));
+		for (auto& app : *appsListed) {
+			pipeUI.WriteMessage(AppMessage(app.second));
+			message.Push(SioSendApp, app.second);
+		}
+		mgr.socket.SentMessage(message.msg, "ListedApps");
+	});
+	event.OnChange("newAppsFound", Change([&]() {return appsFoundSnapshot.Version(); }), [&]() {
+		appsFound = appsFoundSnapshot.Get();
+		SIO_MESSAGE message;
+		message.msg.push(sio::string_message::create(mgr.socket.HWID));
+		for (auto& app : *appsFound) {
+			pipeUI.WriteMessage(AppFoundMessage(app.second));
+			message.Push(SioSendApp, app.second);
+		}
+		pipeUI.WriteMessage(vectorFinished(MT_STATUS_APP_FOUND));
+		mgr.socket.SentMessage(message.msg, "FoundApps");
+	});
+	event.On("IsServiceRunning", When(config::isServiceRunning, ET::EqualTo(false)), [&]() {pipeService.WriteMessage(StopServiceMessage()); });
+	event.OnChange("AutoOpenCore", Change(config::autoOpenCore), [&]() {pipeService.WriteMessage(AutoOpenCoreMessage(config::autoOpenCore.load())); });
+
+	event.On("UpdateNow", When(config::updateNow), [&]() {
+		pipeUI.WriteMessage(StopUiMessage());
+		pipeService.WriteMessage(StopServiceMessage());
+		std::exit(0);
+	});
+}
+
 void Core::Update()
 {
 	while (config::isRunning) {
 		timer.Update();
-		config::tick = timer.Tick;
-		static double lastTick = 0;
+		event.HandleJobs();
 
-		if (timer.Tick - lastTick >= 1.f / config::fps && config::captureScreen) {
-			ScreenCapture();
-			if (pipeUI.isOnline) {
-				//pipeUI.WriteMessage(RunningStatusMessage());
-			}
-			lastTick = timer.Tick;
-		}
+		//config::tick = timer.Tick;
+		//static double lastTick = 0;
 
-		static double versionCheckTimer = -600.f;
+		//if (timer.Tick - lastTick >= 1.f / config::fps && config::captureScreen) {
+		//	ScreenCapture();
+		//	if (pipeUI.isOnline) {
+		//		//pipeUI.WriteMessage(RunningStatusMessage());
+		//	}
+		//	lastTick = timer.Tick;
+		//}
+
+		/*static double versionCheckTimer = -600.f;
 		if (timer.Tick - versionCheckTimer >= 600.f) {
 			sio::message::list msg(sio::int_message::create(0));
 			msg.push(sio::string_message::create(config::version));
 			mgr.socket.SentMessage(msg, "VersionCheck");
 			versionCheckTimer = timer.Tick;
-		}
+		}*/
 
-		if (!pipeService.isOnline) {
+		/*if (!pipeService.isOnline) {
 			pipeService.CreatePipe();
 			pipeService.ReadPipe();
 
@@ -348,9 +421,9 @@ void Core::Update()
 			pipeServiceThread = std::thread([&]() {
 				pipeService.Read();
 				});
-		}
+		}*/
 
-		if (!pipeUI.isOnline) {
+		/*if (!pipeUI.isOnline) {
 			pipeUI.CreatePipe();
 			pipeUI.ReadPipe();
 
@@ -361,7 +434,7 @@ void Core::Update()
 			pipeReaderUIThread = std::thread([&]() {
 				pipeUI.Read();
 			});
-		}
+		}*/
 
 		//ReadPackets();
 
@@ -369,15 +442,15 @@ void Core::Update()
 			std::lock_guard<std::mutex>lock(appsMutex);
 			appsCount = config::appsSearching.size();
 		}
-		static int num = appsCount;
+		/*static int num = appsCount;
 		if (num < appsCount) {
 			for (auto& app : config::appsSearching) {
 				std::wcout << app << std::endl;
 			}
 			num = appsCount;
-		}
+		}*/
 
-		static int appsListedVersion = 0;
+		/*static int appsListedVersion = 0;
 		if (appsListedSnapshot.Version() != appsListedVersion) {
 			appsListed = appsListedSnapshot.Get();
 			SIO_MESSAGE message;
@@ -388,9 +461,9 @@ void Core::Update()
 			}
 			mgr.socket.SentMessage(message.msg, "ListedApps");
 			appsListedVersion = appsListedSnapshot.Version();
-		}
+		}*/
 
-		static int appsFoundVersion = 0;
+		/*static int appsFoundVersion = 0;
 		if (appsFoundSnapshot.Version() != appsFoundVersion) {
 			appsFound = appsFoundSnapshot.Get();
 			SIO_MESSAGE message;
@@ -402,7 +475,7 @@ void Core::Update()
 			pipeUI.WriteMessage(vectorFinished(MT_STATUS_APP_FOUND));
 			mgr.socket.SentMessage(message.msg, "FoundApps");
 			appsFoundVersion = appsFoundSnapshot.Version();
-		}
+		}*/
 
 		{
 			std::lock_guard<std::mutex> lock(coreMutex);
@@ -417,17 +490,17 @@ void Core::Update()
 			}
 		}
 
-		static bool isServiceRunning = true;
+		/*static bool isServiceRunning = true;
 		if (config::isServiceRunning != isServiceRunning) {
 			pipeService.WriteMessage(StopServiceMessage());
 			isServiceRunning = config::isServiceRunning;
-		}
+		}*/
 
-		static bool autoOpenCore = true;
+		/*static bool autoOpenCore = true;
 		if (config::autoOpenCore != autoOpenCore) {
 			autoOpenCore = config::autoOpenCore;
 			pipeService.WriteMessage(AutoOpenCoreMessage(autoOpenCore));
-		}
+		}*/
 
 		if (appsTcpNewData) {
 			SIO_MESSAGE message;
@@ -440,11 +513,11 @@ void Core::Update()
 			pipeUI.WriteMessage(vectorFinished(MT_STATUS_APP_DATA_USAGE_WITH_NAME));
 		}
 
-		if (config::updateNow.load()) {
+		/*if (config::updateNow.load()) {
 			pipeUI.WriteMessage(StopUiMessage());
 			pipeService.WriteMessage(StopServiceMessage());
 			std::exit(0);
-		}
+		}*/
 
 		std::this_thread::sleep_for(std::chrono::milliseconds(16));
 	}

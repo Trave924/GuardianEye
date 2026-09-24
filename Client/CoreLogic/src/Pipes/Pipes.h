@@ -2,7 +2,6 @@
 #include <pch.h>
 #include <Config/config.h>
 
-
 enum VarType : uint8_t {
 	VAT_BOOL,
 	VAT_INT,
@@ -295,5 +294,5 @@ public:
 		std::cout << "Client connected\n";
 	}
 
-	bool isOnline = false;
+	EventValue<bool> isOnline = false;
 };
