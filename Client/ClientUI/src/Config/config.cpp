@@ -21,4 +21,6 @@ namespace config {
 
 	SnapshotMap<DWORD, AppTCP> TcpAppsSnapshot;
 
+	Snapshot<std::vector<TimeEvent>>timesSnapshot;
+	bool addPrayTimes = true;
 }

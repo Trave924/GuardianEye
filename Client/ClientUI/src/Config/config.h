@@ -1,6 +1,7 @@
 #pragma once
 #include "pch.h"
 #include <Snapshot/Snapshot.h>
+#include <Events/Events.h>
 
 struct AppFound {
 	std::wstring wName;
@@ -12,6 +13,13 @@ struct AppFound {
 
 	AppFound(std::wstring n, HANDLE proc, int p, float time) : wName(n), process(proc), PID(p), timeStarted(time), isOpen(true), name(std::string(n.begin(), n.end())) {}
 	AppFound() = default;
+};
+
+struct TimeEvent {
+	std::string name;
+	int hours = 0;
+	int mins = 0;
+	bool state = true;
 };
 
 
@@ -49,4 +57,8 @@ namespace config {
 	extern std::atomic<float> diffTime;
 
 	extern SnapshotMap<DWORD, AppTCP> TcpAppsSnapshot;
+
+	extern Snapshot<std::vector<TimeEvent>>timesSnapshot;
+	extern bool addPrayTimes;
+
 }

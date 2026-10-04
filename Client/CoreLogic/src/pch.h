@@ -1,6 +1,7 @@
 #pragma once
 #include <iostream>
 
+#define WIN32_LEAN_AND_MEAN
 #include <Windows.h>
 #include <TlHelp32.h>
 #include <dwmapi.h>
@@ -21,6 +22,7 @@
 #include <sstream>
 #include <filesystem>
 
+
 #include <d3d11.h>
 #include <d3d11_1.h>
 #include <dxgi.h>
@@ -37,16 +39,22 @@ extern "C" {
 	#include <libswscale/swscale.h>
 }
 
-#include <curlpp/cURLpp.hpp>
-#include <curlpp/Easy.hpp>
-#include <curlpp/Exception.hpp>
+//#include <curlpp/cURLpp.hpp>
+//#include <curlpp/Easy.hpp>
+//#include <curlpp/Exception.hpp>
 
-#include <sioClient/sio_client.h>
+#include <curl/curl.h>
+#include <nlohmann/json.hpp>
+
+//#include <sioClient/sio_client.h>
 
 #include <evntrace.h>
 #include <evntcons.h>
 
-#include <curl/curl.h>
 #include <openssl/evp.h>
 
 #include <Events/Events.h>
+
+#define CROW_STATIC_DIRECTORY "include/WebPage"
+#define CROW_STATIC_ENDPOINT "/static/<path>"
+#include <crow/app.h>

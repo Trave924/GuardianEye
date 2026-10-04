@@ -266,6 +266,20 @@ inline Message AppFoundMessage(AppFound& app) {
 	return msg;
 }
 
+inline Message TimeNameMessage(std::string name, int hour, int min, bool state) {
+	Message msg;
+	WriteString(msg.payload, name);
+	WriteData<int>(msg.payload, hour);
+	WriteData<int>(msg.payload, min);
+	WriteData<bool>(msg.payload, state);
+
+	msg.header.size = msg.payload.size();
+	msg.header.msgType = MT_SETTINGS_TIME_NAMES;
+	msg.header.type = VAT_ARRAY;
+
+	return msg;
+}
+
 class PipesHandler {
 	DWORD written = 0;
 
@@ -275,6 +289,7 @@ class PipesHandler {
 	std::wstring clientName;
 
 	std::unordered_map<std::wstring, AppFound> appsFound;
+	std::vector<TimeEvent> times;
 public:
 	PipesHandler(std::wstring clientName) : clientName(clientName) {}
 	PipesHandler() = default;

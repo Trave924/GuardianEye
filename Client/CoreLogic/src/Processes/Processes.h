@@ -20,8 +20,6 @@ protected:
 	PROCESSENTRY32 pe32;
 
 	std::vector<HANDLE> processes;
-	std::mutex processMutex;
-	std::mutex appsMutex;
 
 	std::set<std::wstring> appsSearching;
 	SnapshotMap<std::wstring,AppFound> appsListedSnapshot;
@@ -41,17 +39,19 @@ protected:
 
 	std::shared_ptr<std::unordered_map<DWORD, AppTCP>>pAppsTCP;
 	std::unordered_map<DWORD, AppTCP> appsTCP;
-	bool appsTcpNewData = false;
-
+	EventAtomicValue<bool> appsTcpNewData = false;
+	std::queue<AppCommand> commands;
 public:
 	Processes();
 	~Processes() = default;
 
 	void FindProcess();
 	void TermenaiteProcess();
-	void TermenaiteProcess(std::string process);
+	void TermenaiteProcess(std::wstring process);
 	void SuspendProcess();
+	void SuspendProcess(std::wstring process);
 	void ResumeProcess();
+	void ResumeProcess(std::wstring process);
 
 	void Start();
 	void Update();

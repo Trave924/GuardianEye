@@ -2,11 +2,10 @@
 #include "pch.h"
 #include <Config/config.h>
 #include <Processes/Processes.h>
-#include <Manager/manager.h>
 #include <Pipes/Pipes.h>
 #include <Events/Events.h>
-
-
+#include <PrayTimeSystem/PrayTime.h>
+#include <Network/Network.h>
 
 struct OutputInfo {
 	IDXGIOutput* output{ nullptr };
@@ -64,7 +63,7 @@ class Core : public Processes {
 
 	ID3D11ShaderResourceView* srv{ nullptr };
 
-	Manager mgr;
+	Network network;
 
 	std::thread captureThread;
 	std::thread packetsThread;
@@ -87,6 +86,9 @@ class Core : public Processes {
 	uint8_t* mappedData{ nullptr };
 
 	EventHandler event;
+	PrayTimeHandler pt;
+
+	std::vector<TimeEvent> times;
 
 	void ReadMainAdapter();
 	void CreateTextures();

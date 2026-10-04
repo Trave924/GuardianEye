@@ -3,9 +3,6 @@
 
 
 int main() {
-
-	
-
 	std::thread coreThread([&]() {
 		Core core;
 		std::thread processThread([&]() {core.Processes::Start(); });

@@ -27,12 +27,6 @@ export const Register = async (req, res) => {
             return res.status(400).json({ message: "password must be at least 6 characters" });
         }
 
-        const existingParentsCount = await Parent.countDocuments();
-        if (existingParentsCount > 0) {
-            return res.status(403).json({
-                message: "A parent account already exists for this system. Please login instead.",
-            });
-        }
 
         const device = await Device.findOne({ hwid });
         if (!device) {
@@ -81,20 +75,28 @@ export const Register = async (req, res) => {
 // re-broadcast its hwid every time someone wants to log in.
 export const Login = async (req, res) => {
     try {
-        const { password } = req.body;
+        const { hwid, password } = req.body || {};
 
-        if (!password) {
-            return res.status(400).json({ message: "password is required" });
+        if (!password || !hwid) {
+            return res.status(400).json({
+                message: "hwid and password are required"
+            });
         }
 
-        const parent = await Parent.findOne();
+        const parent = await Parent.findOne({ hwid });
+
         if (!parent) {
-            return res.status(401).json({ message: "Invalid password" });
+            return res.status(401).json({
+                message: "Invalid HWID or password"
+            });
         }
 
         const isMatch = await bcrypt.compare(password, parent.password);
+
         if (!isMatch) {
-            return res.status(401).json({ message: "Invalid password" });
+            return res.status(401).json({
+                message: "Invalid password"
+            });
         }
 
         const token = generateToken(parent._id);
@@ -107,9 +109,13 @@ export const Login = async (req, res) => {
                 hwid: parent.hwid,
             },
         });
+
     } catch (err) {
         console.error(err);
-        return res.status(500).json({ message: "Server error" });
+
+        return res.status(500).json({
+            message: "Server error"
+        });
     }
 };
 
@@ -126,3 +132,67 @@ export const GetMe = async (req, res) => {
         return res.status(500).json({ message: "Server error" });
     }
 };
+
+export const RegisterClient = async (req, res) => {
+    try {
+        const { hwid } = req.body || {};
+
+        if (!hwid) {
+            return res.status(400).json({
+                success: false,
+                message: "Missing HWID"
+            });
+        }
+
+        let device = await Device.findOne({ hwid });
+
+        if (!device) {
+            device = await Device.create({ hwid });
+        } else {
+            device.lastSeenAt = new Date();
+            await device.save();
+        }
+
+        return res.status(200).json({
+            success: true,
+            claimed: device.claimed
+        });
+
+    } catch (err) {
+        console.error(err);
+        return res.status(500).json({
+            success: false,
+            message: "Server error"
+        });
+    }
+}
+
+export const SendData = async (req, res) => {
+    try {
+        const { hwid, session, times, events } = req.body || {};
+
+        if (!hwid)
+            return res.status(400).json({ success: false, message: "Missing HWID" });
+
+        if (!session && !times && !events)
+            return res.status(400).json({ success: false, message: "Missing DATA" });
+
+        const parent = await Parent.findOne({ hwid });
+        if (!parent) { return res.status(401).json({ message: "No parent found , connect first" }); }
+
+        let device = await Device.findOne({ hwid });
+        if (!device) device = await Device.create({ hwid });
+
+        if (session)
+            device.session = session;
+        if (times)
+            device.times = times;
+        if (events)
+            device.events = events;
+
+        await device.save();
+        return res.status(200).json({ success: true, claimed: device.claimed });
+    } catch (err) {
+        return res.status(500).json({ success: false, message: "Server error: " + err });
+    }
+}

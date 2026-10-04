@@ -59,6 +59,20 @@ const deviceSchema = new mongoose.Schema(
                 default: 0,
             }
         }],
+        events: [{
+            name: {
+                type: String,
+                default: "",
+            },
+            hours: {
+                type: Number,
+                default: 0,
+            },
+            mins: {
+                type: Number,
+                default: 0,
+            }
+        }],
 
     },
     { timestamps: true }

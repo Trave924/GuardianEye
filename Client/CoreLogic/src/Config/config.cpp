@@ -8,10 +8,9 @@ namespace config {
 	bool mainWindowOpen = true;
 
 	std::unordered_set<std::wstring> appsSearching;
-	std::unordered_set<std::wstring> appsListed;
 	int fps = 1;
 	EventValue<bool> captureScreen = true;
-	std::string url = "http://127.0.0.1:3000";
+	std::string url = "http://localhost:3000";
 
 	const wchar_t* serviceName = L"GuardianEyeService";
 	std::atomic<float> tick = 0.f;
@@ -27,4 +26,15 @@ namespace config {
 
 	std::string version = "0.9.1";
 	EventAtomicValue<bool> updateNow = false;
+
+	EventAtomicValue<bool> prayTimeReady = false;
+	std::unordered_map<std::string , std::pair<int, int>> prayTimeData;
+
+	Snapshot<std::vector<TimeEvent>> timesSnapshot;
+
+	EventAtomicValue<bool> getData = false;
+
+	Snapshot<std::queue<AppCommand>> appsCommands;
+
+	std::mutex mutex;
 }

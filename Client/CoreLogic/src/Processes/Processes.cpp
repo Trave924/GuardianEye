@@ -54,14 +54,6 @@ void Processes::FindProcess()
 	}
 
 	auto appsListed = *appsListedSnapshot.Get();
-	{
-		std::lock_guard<std::mutex>lock(appsMutex);
-		std::unordered_set<std::wstring> apps;
-		for (auto& app : appsListed) {
-			apps.insert(app.first);
-		}
-		config::appsListed = apps;
-	}
 
 	for (auto& app : appsListed) {
 		app.second.isOpen = false;
@@ -69,8 +61,6 @@ void Processes::FindProcess()
 
 	uint64_t newSignatureFoundApps = 0x9e3779b97f4a7c15ULL;
 	uint64_t newSignatureListedApps = 0x9e3779b97f4a7c15ULL;
-	//std::unordered_set<std::wstring> newFoundApps;
-	//std::unordered_map<std::wstring,AppFound> newListedApps;
 	std::unordered_map<std::wstring,bool> foundAppsRead;
 
 	static float lastTime = timer.Tick;
@@ -82,7 +72,7 @@ void Processes::FindProcess()
 		n++;
 		std::wstring procName = pe32.szExeFile;
 		auto pid = pe32.th32ProcessID;
-		if (appsTcpNewData) {
+		if (appsTcpNewData.load()) {
 			if ((*pAppsTCP).contains(pid)) {
 				auto download = (*pAppsTCP)[pid].download;
 				auto upload = (*pAppsTCP)[pid].upload;
@@ -193,19 +183,14 @@ void Processes::TermenaiteProcess()
 	}
 }
 
-void Processes::TermenaiteProcess(std::string process)
+void Processes::TermenaiteProcess(std::wstring process)
 {
-	auto appsListed = appsListedSnapshot.Get();
-	auto app = (*appsListed)[std::wstring(process.begin(), process.end())];
-	if (app.process) {
-		if (TerminateProcess(app.process, 0)) {
-			std::cout << "process terminated" << std::endl;
-		}
-		else {
-			std::cout << "failed to terminate process " << std::endl;
-		}
-	}
+	auto app = (*(appsFoundSnapshot.Get()))[process];
+	if(!app.process)
+		app.process = OpenProcess(PROCESS_TERMINATE | PROCESS_SUSPEND_RESUME | PROCESS_QUERY_INFORMATION, FALSE, app.PID);
 	
+	if (app.process) 
+		TerminateProcess(app.process, 0);
 }
 
 void Processes::SuspendProcess()
@@ -224,6 +209,21 @@ void Processes::SuspendProcess()
 	}
 }
 
+void Processes::SuspendProcess(std::wstring process)
+{
+	auto app = (*(appsFoundSnapshot.Get()))[process];
+	if (!app.process)
+		app.process = OpenProcess(PROCESS_TERMINATE | PROCESS_SUSPEND_RESUME | PROCESS_QUERY_INFORMATION, FALSE, app.PID);
+
+	if (app.process) {
+		if (app.paused)
+			return;
+
+		NtSuspendProcess(app.process);
+		app.paused = true;
+	}
+}
+
 void Processes::ResumeProcess()
 {
 	auto appsListed = appsListedSnapshot.Get();
@@ -234,6 +234,20 @@ void Processes::ResumeProcess()
 			continue;
 		NtResumeProcess(app.second.process);
 		app.second.paused = false;
+	}
+}
+
+void Processes::ResumeProcess(std::wstring process)
+{
+	auto app = (*(appsFoundSnapshot.Get()))[process];
+	if (!app.process)
+		app.process = OpenProcess(PROCESS_TERMINATE | PROCESS_SUSPEND_RESUME | PROCESS_QUERY_INFORMATION, FALSE, app.PID);
+	if (app.process) {
+		if (!app.paused)
+			return;
+
+		NtResumeProcess(app.process);
+		app.paused = false;
 	}
 }
 
@@ -267,12 +281,43 @@ void Processes::Update()
 		
 		if (config::TcpAppsSnapshot.Version() != TcpAppsVersion) {
 			{
-				std::lock_guard<std::mutex> lock(appsMutex);
+				std::lock_guard lock(config::mutex);
 				pAppsTCP = config::TcpAppsSnapshot.Get();
 			}
 			TcpAppsVersion = config::TcpAppsSnapshot.Version();
 			appsTcpNewData = true;
 		}
+
+		if (!commands.empty()) {
+			auto appsFound = *appsFoundSnapshot.Get();
+			while (!commands.empty()) {
+				auto& command = commands.front();
+				auto& app = appsFound[command.name];
+				app.lastState = app.state;
+				app.state = command.command;
+				commands.pop();
+			}
+			appsFoundSnapshot.Publish(std::move(appsFound));
+		}
+
+		bool appsEdited = false;
+		auto appsFound = *appsFoundSnapshot.Get();
+		for (auto& [name ,app] : appsFound) {
+			if (app.state == app.lastState)
+				continue;
+			if (app.state == "nothing")
+				ResumeProcess(name);
+			else if (app.state == "freeze")
+				SuspendProcess(name);
+			else if (app.state == "terminate")
+				TermenaiteProcess(name);
+
+			app.lastState = app.state;
+			appsEdited = true;
+		}
+		if(appsEdited)
+			appsFoundSnapshot.Publish(std::move(appsFound));
+
 
 		std::this_thread::sleep_for(std::chrono::seconds(1));
 	}

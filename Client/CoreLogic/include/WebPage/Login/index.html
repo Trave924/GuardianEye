@@ -1,0 +1,86 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>GuardianEye — دخول الأهل</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+        href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Arabic:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600&display=swap"
+        rel="stylesheet" />
+    <link rel="stylesheet" href="/static/Login/style.css">
+</head>
+
+<body>
+
+    <section class="brand">
+        <div class="radar">
+            <svg viewBox="0 0 520 520">
+                <circle class="radar-ring" cx="260" cy="260" r="60" />
+                <circle class="radar-ring" cx="260" cy="260" r="130" />
+                <circle class="radar-ring" cx="260" cy="260" r="200" />
+                <circle class="radar-ring" cx="260" cy="260" r="255" />
+                <g class="radar-sweep-group">
+                    <path d="M 260 260 L 260 5 A 255 255 0 0 1 400 55 Z" fill="url(#sweepGrad)" />
+                </g>
+                <defs>
+                    <linearGradient id="sweepGrad" x1="0" y1="0" x2="1" y2="1">
+                        <stop offset="0%" stop-color="#29d6b8" stop-opacity="0.35" />
+                        <stop offset="100%" stop-color="#29d6b8" stop-opacity="0" />
+                    </linearGradient>
+                </defs>
+                <circle id="blipDot" class="radar-blip" cx="260" cy="260" r="0" />
+            </svg>
+        </div>
+
+        <div class="brand-top">
+            <p class="eyebrow">GuardianEye · لوحة الأهل</p>
+            <h1>عين واحدة ساهرة<br />على جهاز ابنك</h1>
+            <p>راقب استخدام الجهاز، حدد أوقات اللعب، وشوف اللي بيحصل لحظة بلحظة — كل ده من مكان واحد.</p>
+        </div>
+
+        <div class="brand-bottom">
+            <div class="status-line">
+                <span class="dot" id="statusDot"></span>
+                <span id="statusText">في انتظار اتصال جهاز الابن...</span>
+            </div>
+        </div>
+    </section>
+
+    <section class="panel">
+        <div class="card">
+            <h2 id="formTitle">تسجيل الدخول</h2>
+            <p class="sub" id="formSub">ادخل ببيانات حساب الأهل بتاعك</p>
+
+            <div class="field" id="nameFieldWrap" style="display:none">
+                <label for="nameField">الاسم</label>
+                <input type="text" id="nameField" placeholder="اسمك" />
+            </div>
+
+            <div class="field" id="hwidFieldWrap" style="display:none">
+                <label>كود جهاز الابن (HWID)</label>
+                <div class="hwid-box" id="hwidBox">
+                    <span>⏳</span>
+                    <span id="hwidText">شغّل تطبيق الابن على جهازه الأول علشان يظهر هنا</span>
+                </div>
+            </div>
+
+            <div class="field">
+                <label for="passwordField">كلمة المرور</label>
+                <input type="password" id="passwordField" placeholder="••••••••" />
+            </div>
+
+            <button id="submitBtn" disabled>دخول</button>
+
+            <div class="msg" id="msgBox"></div>
+
+            <div class="toggle" id="toggleMode">مفيش حساب لسه؟ <span>اعمل حساب الأهل</span></div>
+        </div>
+    </section>
+
+    <script src="/static/Login/main.js"></script>
+</body>
+
+</html>

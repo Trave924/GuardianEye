@@ -2,8 +2,6 @@
 #include "Pipes.h"
 #include <Config/config.h>
 
-std::mutex pipeMutex;
-
 void PipesHandler::CreatePipe()
 {
 	std::wstring pipeName = L"\\\\.\\pipe\\Guardian." + clientName;
@@ -112,7 +110,7 @@ void PipesHandler::Read()
 
 			if ((unsigned int)msg.header.type == VAT_BOOL) {
 				{
-					std::lock_guard<std::mutex>lock(pipeMutex);
+					std::lock_guard lock(config::mutex);
 					config::TcpAppsSnapshot.Publish(std::move(apps));
 				}
 				apps.clear();
@@ -139,6 +137,22 @@ void PipesHandler::Read()
 		case MT_SETTINGS_SELECETED_APPS_ACTION: {
 			auto item = ReadData<int>(msg.payload, offset);
 			config::selectedItemAction.store(item);
+			break;
+		}
+		case MT_SETTINGS_TIME_NAMES: {
+			TimeEvent time;
+			time.name = ReadString(msg.payload, offset);
+			time.hours = ReadData<int>(msg.payload, offset);
+			time.mins = ReadData<int>(msg.payload, offset);
+			time.state = ReadData<bool>(msg.payload, offset);
+			times.push_back(time);
+
+			{
+				std::lock_guard lock(config::mutex);
+				config::timesSnapshot.Swap(times);
+			}
+			times.clear();
+				
 			break;
 		}
 		default:

@@ -21,6 +21,9 @@ struct AppFound {
 	bool isOpen = false;
 	bool paused = false;
 
+	std::string lastState = "nothing";
+	std::string state = "nothing";
+
 	float downlaod = 0;
 	float upload = 0;
 
@@ -44,6 +47,23 @@ struct AppTCP
 };
 #pragma pack(pop)
 
+struct TimeEvent {
+	std::string name;
+	int hours = 0;
+	int mins = 0;
+
+	bool state = true;
+
+	bool operator <(TimeEvent e) {
+		return ((this->hours * 60 + this->mins) < (e.hours * 60 + e.mins));
+	}
+};
+
+struct AppCommand {
+	std::wstring name;
+	std::string command = "nothing";
+};
+
 namespace config {
 	extern int WINDOW_X, WINDOW_Y, WINDOW_W, WINDOW_H, SCREEN_W, SCREEN_H;
 	extern int FULL_WINDOW_X, FULL_WINDOW_Y;
@@ -51,7 +71,6 @@ namespace config {
 	extern bool mainWindowOpen;
 
 	extern std::unordered_set<std::wstring> appsSearching;
-	extern std::unordered_set<std::wstring> appsListed;
 	extern int fps;
 	extern EventValue<bool> captureScreen;
 
@@ -71,6 +90,17 @@ namespace config {
 
 	extern std::string version;
 	extern EventAtomicValue<bool> updateNow;
+
+	extern EventAtomicValue<bool> prayTimeReady;
+	extern 	std::unordered_map<std::string, std::pair<int, int>> prayTimeData;
+
+	extern Snapshot<std::vector<TimeEvent>> timesSnapshot;
+
+	extern EventAtomicValue<bool> getData;
+
+	extern Snapshot<std::queue<AppCommand>> appsCommands;
+
+	extern std::mutex mutex;
 }
 
 
@@ -91,4 +121,5 @@ enum MSG_TYPE : uint8_t {
 	MT_SETTINGS_STOP_UI,
 	MT_SETTINGS_CORE_AUTO_OPEN,
 	MT_SETTINGS_SELECETED_APPS_ACTION,
+	MT_SETTINGS_TIME_NAMES,
 };

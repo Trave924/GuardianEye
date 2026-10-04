@@ -89,6 +89,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>WIN32;_DEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -103,6 +104,7 @@
       <SDLCheck>true</SDLCheck>
       <PreprocessorDefinitions>WIN32;NDEBUG;_CONSOLE;%(PreprocessorDefinitions)</PreprocessorDefinitions>
       <ConformanceMode>true</ConformanceMode>
+      <LanguageStandard>stdcpp20</LanguageStandard>
     </ClCompile>
     <Link>
       <SubSystem>Console</SubSystem>
@@ -183,18 +185,16 @@
     </ClCompile>
     <ClCompile Include="src\Config\config.cpp" />
     <ClCompile Include="src\Core\Core.cpp" />
-    <ClCompile Include="src\curlcpp\curl.cpp" />
     <ClCompile Include="src\main.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">NotUsing</PrecompiledHeader>
     </ClCompile>
-    <ClCompile Include="src\Manager\manager.cpp" />
+    <ClCompile Include="src\Network\Network.cpp" />
     <ClCompile Include="src\pch.cpp">
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Debug|x64'">Create</PrecompiledHeader>
       <PrecompiledHeader Condition="'$(Configuration)|$(Platform)'=='Release|x64'">Create</PrecompiledHeader>
     </ClCompile>
     <ClCompile Include="src\Pipes\Pipes.cpp" />
     <ClCompile Include="src\Processes\Processes.cpp" />
-    <ClCompile Include="src\Sockets\sio.cpp" />
     <ClCompile Include="src\Time\timer.cpp" />
   </ItemGroup>
   <ItemGroup>
@@ -390,14 +390,13 @@
     <ClInclude Include="include\utilspp\TypeTrait.hpp" />
     <ClInclude Include="src\Config\config.h" />
     <ClInclude Include="src\Core\Core.h" />
-    <ClInclude Include="src\curlcpp\curl.h" />
     <ClInclude Include="src\Events\Events.h" />
-    <ClInclude Include="src\Manager\manager.h" />
+    <ClInclude Include="src\Network\Network.h" />
     <ClInclude Include="src\pch.h" />
     <ClInclude Include="src\Pipes\Pipes.h" />
+    <ClInclude Include="src\PrayTimeSystem\PrayTime.h" />
     <ClInclude Include="src\Processes\Processes.h" />
     <ClInclude Include="src\SnapShot\SnapShot.h" />
-    <ClInclude Include="src\Sockets\sio.h" />
     <ClInclude Include="src\Time\timer.h" />
   </ItemGroup>
   <ItemGroup>
@@ -409,6 +408,12 @@
     <None Include="include\curlpp\Option.inl" />
     <None Include="include\utilspp\ThreadingFactoryMutex.inl" />
     <None Include="include\utilspp\ThreadingSingle.inl" />
+    <None Include="include\WebPage\Login\index.html" />
+    <None Include="include\WebPage\Login\main.js" />
+    <None Include="include\WebPage\Login\style.css" />
+    <None Include="include\WebPage\Main\index.html" />
+    <None Include="include\WebPage\Main\main.js" />
+    <None Include="include\WebPage\Main\style.css" />
   </ItemGroup>
   <ItemGroup>
     <Library Include="lib\curlpp\curlpp.lib" />

@@ -45,16 +45,7 @@
     <ClCompile Include="src\Config\config.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
-    <ClCompile Include="src\curlcpp\curl.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Sockets\sio.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
     <ClCompile Include="src\Processes\Processes.cpp">
-      <Filter>Source Files</Filter>
-    </ClCompile>
-    <ClCompile Include="src\Manager\manager.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\Time\timer.cpp">
@@ -64,6 +55,9 @@
       <Filter>Source Files</Filter>
     </ClCompile>
     <ClCompile Include="src\Pipes\Pipes.cpp">
+      <Filter>Source Files</Filter>
+    </ClCompile>
+    <ClCompile Include="src\Network\Network.cpp">
       <Filter>Source Files</Filter>
     </ClCompile>
   </ItemGroup>
@@ -644,16 +638,7 @@
     <ClInclude Include="include\utilspp\TypeTrait.hpp">
       <Filter>Header Files</Filter>
     </ClInclude>
-    <ClInclude Include="src\curlcpp\curl.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Sockets\sio.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
     <ClInclude Include="src\Processes\Processes.h">
-      <Filter>Header Files</Filter>
-    </ClInclude>
-    <ClInclude Include="src\Manager\manager.h">
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\Time\timer.h">
@@ -669,6 +654,12 @@
       <Filter>Header Files</Filter>
     </ClInclude>
     <ClInclude Include="src\Events\Events.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\PrayTimeSystem\PrayTime.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
+    <ClInclude Include="src\Network\Network.h">
       <Filter>Header Files</Filter>
     </ClInclude>
   </ItemGroup>
@@ -697,6 +688,12 @@
     <None Include="include\utilspp\ThreadingSingle.inl">
       <Filter>Header Files</Filter>
     </None>
+    <None Include="include\WebPage\Login\index.html" />
+    <None Include="include\WebPage\Main\index.html" />
+    <None Include="include\WebPage\Login\main.js" />
+    <None Include="include\WebPage\Login\style.css" />
+    <None Include="include\WebPage\Main\main.js" />
+    <None Include="include\WebPage\Main\style.css" />
   </ItemGroup>
   <ItemGroup>
     <Library Include="lib\ffmpeg\avcodec.lib" />

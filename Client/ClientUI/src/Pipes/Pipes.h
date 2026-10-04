@@ -19,6 +19,7 @@ enum MSG_TYPE : uint8_t {
 	MT_SETTINGS_STOP_UI,
 	MT_SETTINGS_CORE_AUTO_OPEN,
 	MT_SETTINGS_SELECETED_APPS_ACTION,
+	MT_SETTINGS_TIME_NAMES,
 };
 
 enum VarType : uint8_t {
@@ -245,6 +246,20 @@ inline Message SelectedAppsActionMessage(int item) {
 	return msg;
 }
 
+inline Message TimeNameMessage(std::string name, int hour, int min, bool state) {
+	Message msg;
+	WriteString(msg.payload, name);
+	WriteData<int>(msg.payload, hour);
+	WriteData<int>(msg.payload, min);
+	WriteData<bool>(msg.payload, state);
+
+	msg.header.size = msg.payload.size();
+	msg.header.msgType = MT_SETTINGS_TIME_NAMES;
+	msg.header.type = VAT_ARRAY;
+
+	return msg;
+}
+
 class PipesHandler {
 	//OVERLAPPED write = {};
 	//OVERLAPPED read = {};
@@ -254,6 +269,7 @@ class PipesHandler {
 	std::mutex pipeMutex;
 
 	std::unordered_map<std::wstring,AppFound> appsFound;
+	std::vector<TimeEvent> times;
 
 public:
 	PipesHandler() = default;

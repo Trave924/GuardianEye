@@ -23,17 +23,20 @@ body {
     font-family: "IBM Plex Sans Arabic", sans-serif;
 }
 
-.mono {
-    font-family: "IBM Plex Mono", monospace;
-}
 
-/* ===== Topbar ===== */
+/* ============================================================
+   TOPBAR
+   ============================================================ */
+
 .topbar {
     display: flex;
     align-items: center;
     justify-content: space-between;
+
     padding: 16px 32px;
+
     border-bottom: 1px solid var(--line);
+
     background: var(--surface);
 }
 
@@ -41,6 +44,7 @@ body {
     display: flex;
     align-items: center;
     gap: 10px;
+
     font-weight: 700;
     font-size: 15px;
 }
@@ -48,24 +52,31 @@ body {
 .brand .mark {
     width: 22px;
     height: 22px;
+
     border-radius: 50%;
     border: 2px solid var(--signal);
+
     position: relative;
-    flex-shrink: 0;
 }
 
 .brand .mark::after {
     content: "";
+
     position: absolute;
+
     inset: 5px;
+
     border-radius: 50%;
+
     background: var(--signal);
+
     opacity: 0.5;
 }
 
 .who {
     display: flex;
     align-items: center;
+
     gap: 14px;
 }
 
@@ -81,14 +92,24 @@ body {
 
 .logout-btn {
     background: transparent;
+
     border: 1px solid var(--line);
+
     color: var(--text-dim);
+
     padding: 7px 14px;
+
     border-radius: 7px;
+
     font-size: 13px;
+
     cursor: pointer;
+
     font-family: inherit;
-    transition: border-color 0.15s ease, color 0.15s ease;
+
+    transition:
+        border-color 0.15s ease,
+        color 0.15s ease;
 }
 
 .logout-btn:hover {
@@ -96,143 +117,360 @@ body {
     color: var(--danger);
 }
 
-/* ===== Layout ===== */
+
+/* ============================================================
+   LAYOUT
+   ============================================================ */
+
 .layout {
     display: grid;
-    grid-template-columns: 1.6fr 1fr;
-    gap: 20px;
-    padding: 28px 32px;
-    max-width: 1200px;
-    margin: 0 auto;
-}
 
-@media (max-width: 900px) {
-    .layout {
-        grid-template-columns: 1fr;
-    }
+    grid-template-columns:
+        1.6fr 1fr;
+
+    gap: 20px;
+
+    padding: 28px 32px;
+
+    max-width: 1200px;
+
+    margin: 0 auto;
 }
 
 .col {
     display: flex;
+
     flex-direction: column;
+
     gap: 20px;
 }
 
+@media (max-width: 900px) {
+
+    .layout {
+        grid-template-columns: 1fr;
+    }
+
+}
+
+
+/* ============================================================
+   CARDS
+   ============================================================ */
+
 .card {
     background: var(--surface);
+
     border: 1px solid var(--line);
+
     border-radius: 12px;
+
     padding: 20px;
 }
 
 .card h3 {
     margin: 0 0 4px;
+
     font-size: 14.5px;
+
     font-weight: 600;
 }
 
 .card .desc {
     color: var(--text-dim);
+
     font-size: 12.5px;
+
     margin: 0 0 16px;
 }
 
-/* Live screen card */
+.card-header {
+    display: flex;
+
+    justify-content: space-between;
+
+    align-items: flex-start;
+}
+
+
+/* ============================================================
+   LIVE SCREEN
+   ============================================================ */
+
 .screen-frame {
     width: 100%;
+
     aspect-ratio: 16 / 9;
+
     background: var(--ink);
+
     border: 1px solid var(--line);
+
     border-radius: 8px;
+
     display: flex;
+
     align-items: center;
+
     justify-content: center;
+
     position: relative;
+
     overflow: hidden;
 }
 
 .screen-frame video {
     width: 100%;
     height: 100%;
+
     object-fit: contain;
+
     display: none;
 }
 
 .empty-state {
     text-align: center;
+
     color: var(--text-dim);
+
     font-size: 13px;
+
     padding: 24px;
 }
 
 .empty-state .icon {
     font-size: 26px;
+
     margin-bottom: 10px;
+
     opacity: 0.6;
 }
 
-/* Data lists */
-.list {
-    display: flex;
-    flex-direction: column;
-    gap: 8px;
-    max-height: 320px;
-    overflow-y: auto;
-}
 
-.row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 12px;
-    padding: 9px 12px;
-    background: var(--surface-2);
+/* ============================================================
+   TABLES
+   ============================================================ */
+
+.table-wrapper {
+    width: 100%;
+
+    overflow-x: auto;
+
     border: 1px solid var(--line);
-    border-radius: 8px;
-    font-size: 13px;
+
+    border-radius: 9px;
 }
 
-.row .name {
-    color: var(--text);
+.data-table {
+    width: 100%;
+
+    border-collapse: collapse;
+
+    font-size: 12.5px;
+}
+
+.data-table thead {
+    background: var(--surface-2);
+}
+
+.data-table th {
+    padding: 11px 12px;
+
+    text-align: right;
+
+    color: var(--text-dim);
+
+    font-weight: 500;
+
+    border-bottom: 1px solid var(--line);
+
+    white-space: nowrap;
+}
+
+.data-table td {
+    padding: 10px 12px;
+
+    border-bottom: 1px solid var(--line);
+
+    vertical-align: middle;
+}
+
+.data-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.data-table tbody tr {
+    transition: background 0.15s ease;
+}
+
+.data-table tbody tr:hover {
+    background: rgba(255, 255, 255, 0.025);
+}
+
+.check-col {
+    width: 45px;
+
+    text-align: center !important;
+}
+
+.data-table input[type="checkbox"] {
+    width: 16px;
+    height: 16px;
+
+    accent-color: var(--signal);
+
+    cursor: pointer;
+}
+
+.app-name {
+    font-family: "IBM Plex Mono", monospace;
+
+    font-size: 12px;
+
+    max-width: 190px;
+
     overflow: hidden;
+
     text-overflow: ellipsis;
-    white-space: nowrap;
-    font-family: "IBM Plex Mono", monospace;
-    font-size: 12px;
-}
 
-.row .value {
-    font-family: "IBM Plex Mono", monospace;
-    color: var(--signal);
-    font-size: 12px;
     white-space: nowrap;
 }
 
-.net-cell {
+.mono {
+    font-family: "IBM Plex Mono", monospace;
+}
+
+
+/* ============================================================
+   SELECTS
+   ============================================================ */
+
+select,
+input {
+    font-family: inherit;
+}
+
+.data-table select,
+.control-bar select {
+    background: var(--ink);
+
+    color: var(--text);
+
+    border: 1px solid var(--line);
+
+    border-radius: 7px;
+
+    padding: 7px 10px;
+
+    font-size: 12px;
+
+    outline: none;
+
+    cursor: pointer;
+}
+
+.data-table select:focus,
+.control-bar select:focus,
+.time-form input:focus {
+    border-color: var(--signal);
+}
+
+
+/* ============================================================
+   APP CONTROLS
+   ============================================================ */
+
+.control-bar {
     display: flex;
-    flex-direction: column;
-    align-items: flex-end;
-    gap: 2px;
-    font-family: "IBM Plex Mono", monospace;
+
+    gap: 10px;
+
+    flex-wrap: wrap;
+
+    margin-bottom: 14px;
+
+    padding: 11px;
+
+    background: var(--surface-2);
+
+    border: 1px solid var(--line);
+
+    border-radius: 9px;
+}
+
+.control-group {
+    display: flex;
+
+    gap: 7px;
+
+    align-items: center;
+}
+
+.action-btn {
+    border: 1px solid var(--line);
+
+    background: var(--surface);
+
+    color: var(--text);
+
+    padding: 7px 12px;
+
+    border-radius: 7px;
+
+    font-family: inherit;
+
     font-size: 12px;
+
+    cursor: pointer;
+
+    transition:
+        background 0.15s ease,
+        border-color 0.15s ease;
+}
+
+.action-btn:hover {
+    border-color: var(--signal);
+
+    background: var(--signal-dim);
+}
+
+
+/* ============================================================
+   NETWORK
+   ============================================================ */
+
+.network-table .net-down {
+    color: var(--signal);
+
+    font-family: "IBM Plex Mono", monospace;
+
     white-space: nowrap;
 }
 
-.net-cell .down {
-    color: var(--signal);
-}
-
-.net-cell .up {
+.network-table .net-up {
     color: var(--amber);
+
+    font-family: "IBM Plex Mono", monospace;
+
+    white-space: nowrap;
 }
 
-/* Device card */
+
+/* ============================================================
+   DEVICE
+   ============================================================ */
+
 .kv-row {
     display: flex;
+
     justify-content: space-between;
+
     align-items: center;
+
     padding: 10px 0;
+
     border-bottom: 1px solid var(--line);
+
     font-size: 13px;
 }
 
@@ -246,33 +484,44 @@ body {
 
 .kv-row .v {
     font-family: "IBM Plex Mono", monospace;
+
     font-size: 12.5px;
 }
 
 .status-pill {
     display: inline-flex;
+
     align-items: center;
+
     gap: 6px;
+
     font-size: 12px;
+
     padding: 3px 10px;
+
     border-radius: 999px;
+
     font-family: "IBM Plex Mono", monospace;
 }
 
 .status-pill.online {
     background: rgba(41, 214, 184, 0.12);
+
     color: var(--signal);
 }
 
 .status-pill.offline {
     background: rgba(232, 93, 93, 0.10);
+
     color: var(--danger);
 }
 
 .status-pill .dot {
     width: 6px;
     height: 6px;
+
     border-radius: 50%;
+
     background: currentColor;
 }
 
@@ -292,22 +541,185 @@ body {
     }
 }
 
-/* Stat placeholders */
-.stat-grid {
-    display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 14px;
+
+/* ============================================================
+   SCREEN TIME
+   ============================================================ */
+
+.screen-time-value {
+    font-family: "IBM Plex Mono", monospace;
+
+    font-size: 30px;
+
+    color: var(--signal);
+
+    text-align: center;
+
+    padding: 20px 0;
 }
+
+
+/* ============================================================
+   TIMES
+   ============================================================ */
+
+.time-form {
+    display: grid;
+
+    grid-template-columns:
+        minmax(120px, 1fr) 90px 90px auto;
+
+    gap: 7px;
+
+    margin-bottom: 14px;
+}
+
+.time-form input {
+    width: 100%;
+
+    background: var(--ink);
+
+    border: 1px solid var(--line);
+
+    color: var(--text);
+
+    border-radius: 7px;
+
+    padding: 8px 10px;
+
+    outline: none;
+
+    font-size: 12px;
+}
+
+.time-status {
+    display: inline-block;
+
+    padding: 4px 9px;
+
+    border-radius: 999px;
+
+    background: rgba(41, 214, 184, 0.12);
+
+    color: var(--signal);
+
+    font-size: 11px;
+}
+
+
+/* ============================================================
+   STOP SERVICE
+   ============================================================ */
+
+.danger-card {
+    border-color: rgba(232, 93, 93, 0.25);
+}
+
+.stop-service-btn {
+    width: 100%;
+
+    border: 1px solid rgba(232, 93, 93, 0.45);
+
+    background: rgba(232, 93, 93, 0.08);
+
+    color: var(--danger);
+
+    padding: 11px 14px;
+
+    border-radius: 8px;
+
+    font-family: inherit;
+
+    font-size: 13px;
+
+    font-weight: 600;
+
+    cursor: pointer;
+
+    transition:
+        background 0.15s ease,
+        border-color 0.15s ease;
+}
+
+.stop-service-btn:hover {
+    background: rgba(232, 93, 93, 0.16);
+
+    border-color: var(--danger);
+}
+
+
+/* ============================================================
+   LOADING
+   ============================================================ */
 
 .loading-veil {
     position: fixed;
+
     inset: 0;
+
     background: var(--ink);
+
     display: flex;
+
     align-items: center;
+
     justify-content: center;
+
     color: var(--text-dim);
+
     font-size: 13px;
+
     font-family: "IBM Plex Mono", monospace;
+
     z-index: 10;
+}
+
+
+/* ============================================================
+   MOBILE
+   ============================================================ */
+
+@media (max-width: 600px) {
+
+    .topbar {
+        padding: 14px 16px;
+    }
+
+    .layout {
+        padding: 18px 14px;
+    }
+
+    .card {
+        padding: 15px;
+    }
+
+    .who .name {
+        display: none;
+    }
+
+    .control-bar {
+        flex-direction: column;
+    }
+
+    .control-group {
+        width: 100%;
+    }
+
+    .control-group select,
+    .control-group button {
+        flex: 1;
+    }
+
+    .time-form {
+        grid-template-columns: 1fr 1fr;
+    }
+
+    .time-form input:first-child {
+        grid-column: 1 / -1;
+    }
+
+    .time-form button {
+        grid-column: 1 / -1;
+    }
+
 }

@@ -1,0 +1,306 @@
+:root {
+    --ink: #0a0e17;
+    --surface: #121826;
+    --surface-2: #1a2233;
+    --line: #263049;
+    --text: #e7ebf3;
+    --text-dim: #8a93a8;
+    --signal: #29d6b8;
+    --signal-dim: #163832;
+    --amber: #e8a545;
+    --danger: #e85d5d;
+}
+
+* {
+    box-sizing: border-box;
+}
+
+body {
+    margin: 0;
+    min-height: 100vh;
+    background: var(--ink);
+    color: var(--text);
+    font-family: "IBM Plex Sans Arabic", sans-serif;
+    display: grid;
+    grid-template-columns: 1.1fr 1fr;
+}
+
+@media (max-width: 880px) {
+    body {
+        grid-template-columns: 1fr;
+    }
+
+    .brand {
+        min-height: 260px;
+    }
+}
+
+.mono {
+    font-family: "IBM Plex Mono", monospace;
+}
+
+/* ===== Left brand panel ===== */
+.brand {
+    position: relative;
+    overflow: hidden;
+    background:
+        radial-gradient(circle at 30% 20%, rgba(41, 214, 184, 0.10), transparent 55%),
+        var(--ink);
+    border-left: 1px solid var(--line);
+    padding: 56px 48px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+}
+
+.radar {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.9;
+}
+
+.radar svg {
+    width: min(520px, 80vw);
+    height: min(520px, 80vw);
+}
+
+.radar-ring {
+    fill: none;
+    stroke: var(--line);
+    stroke-width: 1;
+}
+
+.radar-sweep-group {
+    transform-origin: 260px 260px;
+    animation: spin 4s linear infinite;
+}
+
+@keyframes spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.radar-blip {
+    fill: var(--signal);
+    opacity: 0;
+    animation: blip-in 0.6s ease forwards;
+}
+
+@keyframes blip-in {
+    from {
+        opacity: 0;
+        r: 0;
+    }
+
+    to {
+        opacity: 1;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .radar-sweep-group {
+        animation: none;
+    }
+}
+
+.brand-top,
+.brand-bottom {
+    position: relative;
+    z-index: 1;
+}
+
+.eyebrow {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 12px;
+    letter-spacing: 0.14em;
+    color: var(--signal);
+    text-transform: uppercase;
+    margin: 0 0 14px;
+}
+
+.brand h1 {
+    font-size: clamp(28px, 3.4vw, 40px);
+    line-height: 1.25;
+    margin: 0 0 16px;
+    font-weight: 700;
+}
+
+.brand p {
+    color: var(--text-dim);
+    font-size: 15px;
+    line-height: 1.8;
+    max-width: 40ch;
+    margin: 0;
+}
+
+.status-line {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 13px;
+    color: var(--text-dim);
+}
+
+.dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: var(--text-dim);
+    flex-shrink: 0;
+}
+
+.dot.waiting {
+    background: var(--amber);
+    animation: pulse 1.4s ease-in-out infinite;
+}
+
+.dot.found {
+    background: var(--signal);
+}
+
+@keyframes pulse {
+
+    0%,
+    100% {
+        opacity: 1;
+        box-shadow: 0 0 0 0 rgba(232, 165, 69, 0.5);
+    }
+
+    50% {
+        opacity: 0.6;
+        box-shadow: 0 0 0 6px rgba(232, 165, 69, 0);
+    }
+}
+
+/* ===== Right form panel ===== */
+.panel {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 40px 24px;
+}
+
+.card {
+    width: 100%;
+    max-width: 380px;
+}
+
+.card h2 {
+    font-size: 22px;
+    margin: 0 0 6px;
+    font-weight: 600;
+}
+
+.card .sub {
+    color: var(--text-dim);
+    font-size: 13.5px;
+    margin: 0 0 32px;
+}
+
+label {
+    display: block;
+    font-size: 12.5px;
+    color: var(--text-dim);
+    margin: 0 0 6px;
+}
+
+.field {
+    margin-bottom: 16px;
+}
+
+input[type="text"],
+input[type="password"] {
+    width: 100%;
+    background: var(--surface);
+    border: 1px solid var(--line);
+    color: var(--text);
+    padding: 12px 14px;
+    border-radius: 8px;
+    font-size: 14.5px;
+    font-family: inherit;
+    outline: none;
+    transition: border-color 0.15s ease;
+}
+
+input:focus {
+    border-color: var(--signal);
+}
+
+.hwid-box {
+    border: 1px dashed var(--line);
+    border-radius: 8px;
+    padding: 12px 14px;
+    font-size: 13px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    color: var(--text-dim);
+}
+
+.hwid-box.found {
+    border-style: solid;
+    border-color: var(--signal-dim);
+    background: rgba(41, 214, 184, 0.06);
+    color: var(--text);
+}
+
+.hwid-code {
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 13px;
+    color: var(--signal);
+}
+
+button {
+    width: 100%;
+    padding: 12px;
+    border: none;
+    border-radius: 8px;
+    background: var(--signal);
+    color: #04211c;
+    font-weight: 600;
+    font-size: 14.5px;
+    cursor: pointer;
+    font-family: inherit;
+    margin-top: 8px;
+    transition: filter 0.15s ease, opacity 0.15s ease;
+}
+
+button:hover {
+    filter: brightness(1.08);
+}
+
+button:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
+}
+
+.msg {
+    margin-top: 14px;
+    font-size: 13px;
+    min-height: 18px;
+}
+
+.msg.error {
+    color: var(--danger);
+}
+
+.msg.success {
+    color: var(--signal);
+}
+
+.toggle {
+    text-align: center;
+    margin-top: 22px;
+    font-size: 13px;
+    color: var(--text-dim);
+    cursor: pointer;
+}
+
+.toggle span {
+    color: var(--signal);
+}

@@ -644,6 +644,9 @@
     <ClInclude Include="src\Snapshot\Snapshot.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="include\Events\Events.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="include\curlpp\internal\CurlHandle.inl">

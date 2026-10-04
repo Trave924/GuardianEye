@@ -270,6 +270,7 @@ struct EventData {
 	std::function<float()> time = 0;
 	float timer = 0;
 	bool executeImmediately = false;
+	std::vector<std::pair<int, int>> staticTimer;
 };
 
 
@@ -318,10 +319,10 @@ inline auto Change(EventAtomicValue<T> value) {
 }
 
 template<typename F>
-requires std::invocable<F&>
+	requires std::invocable<F&>
 inline auto Change(F&& trigger) {
-    using T = std::invoke_result_t<F&>;
-    return std::make_shared<FunctionChangeTrigger<T>>(std::function<T()>(std::forward<F>(trigger)));
+	using T = std::invoke_result_t<F&>;
+	return std::make_shared<FunctionChangeTrigger<T>>(std::function<T()>(std::forward<F>(trigger)));
 }
 
 template<typename T>
@@ -340,8 +341,13 @@ inline Event Do(Args&&... args) {
 }
 
 template<typename...Args>
-inline Event Print(Args&&... args) {
+inline Event PrintRef(Args&&... args) {
 	return [&args...]() {(std::cout << ... << args) << std::endl; };
+}
+
+template<typename...Args>
+inline Event PrintCopy(Args&&... args) {
+	return [args...]() {(std::cout << ... << args) << std::endl; };
 }
 
 template<typename T>
@@ -360,6 +366,18 @@ inline auto Timed(float&& time) {
 
 inline auto Timed(float& time) {
 	return [time]() {return time; };
+}
+
+inline auto StaticTimed(int hour, int minute) {
+	return std::vector<std::pair<int, int>>{{ hour, minute }};
+}
+
+inline auto StaticTimed(std::vector<std::pair<int, int>> times) {
+	return times;
+}
+
+inline auto StaticTimed(std::pair<int, int> times) {
+	return std::vector<std::pair<int, int>>{times};
 }
 
 namespace ET {
@@ -407,6 +425,26 @@ public:
 		version.fetch_add(1);
 	}
 
+	void PushQueue(T& data) {
+		auto old = events.load();
+		auto newData = std::make_shared<T>(*old);
+		while (!data.empty()) {
+			auto& item = data.front();
+			newData->push(item);
+			data.pop();
+		}
+		events.store(newData);
+		version.fetch_add(1);
+	}
+
+	void Copy(const T& data) {
+		auto old = events.load();
+		auto newData = std::make_shared<T>(data);
+
+		events.store(newData);
+		version.fetch_add(1);
+	}
+
 	void Publish(const T& data)
 	{
 		auto old = events.load();
@@ -416,6 +454,16 @@ public:
 			newData->insert_or_assign(item.first, item.second);
 
 		events.store(newData);
+		version.fetch_add(1);
+	}
+
+	void Swap(T& data) {
+		auto old = events.load();
+		auto newData = std::make_shared<T>();
+
+		std::swap(*old, data);
+		events.store(old);
+
 		version.fetch_add(1);
 	}
 
@@ -458,10 +506,10 @@ class EventBuilder {
 public:
 	EventBuilder(EventHandler& handler, std::string eventName) : handler(handler), eventName(eventName) {}
 
-	EventBuilder& ThenOnce(std::string nextEventName, std::shared_ptr<Trigger> trigger, Event event, Event elseEvent = nullptr, std::function<float()> timer = Timed(0.f), bool executeImmediately = false);
-	EventBuilder& ThenOn(std::string nextEventName, std::shared_ptr<Trigger> trigger, Event event, Event elseEvent = nullptr, std::function<float()> timer = Timed(0.f), bool executeImmediately = false);
-	EventBuilder& ThenOnChange(std::string nextEventName, std::shared_ptr<Trigger> trigger, Event event, Event elseEvent = nullptr, std::function<float()> timer = Timed(0.f), bool executeImmediately = false);
-	EventBuilder& ThenWhile(std::string nextEventName, std::shared_ptr<Trigger> trigger, Event event, Event elseEvent = nullptr, std::function<float()> timer = Timed(0.f), bool executeImmediately = false);
+	EventBuilder& ThenOnce(std::string nextEventName, std::shared_ptr<Trigger> trigger, Event event, Event elseEvent = nullptr, std::function<float()> timer = Timed(0.f), bool executeImmediately = false, std::vector<std::pair<int, int>> staticTime = {});
+	EventBuilder& ThenOn(std::string nextEventName, std::shared_ptr<Trigger> trigger, Event event, Event elseEvent = nullptr, std::function<float()> timer = Timed(0.f), bool executeImmediately = false, std::vector<std::pair<int, int>> staticTime = {});
+	EventBuilder& ThenOnChange(std::string nextEventName, std::shared_ptr<Trigger> trigger, Event event, Event elseEvent = nullptr, std::function<float()> timer = Timed(0.f), bool executeImmediately = false, std::vector<std::pair<int, int>> staticTime = {});
+	EventBuilder& ThenWhile(std::string nextEventName, std::shared_ptr<Trigger> trigger, Event event, Event elseEvent = nullptr, std::function<float()> timer = Timed(0.f), bool executeImmediately = false, std::vector<std::pair<int, int>> staticTime = {});
 };
 
 class EventHandler {
@@ -475,8 +523,7 @@ class EventHandler {
 	int jobVersion = 0;
 	std::queue<Event> eventsJob;
 	std::queue<EventCommand> outerCommandsJob;
-	std::mutex jobsMutex;
-	std::mutex commandsMutex;
+	std::mutex mutex;
 	std::unordered_map<std::string, EventState> eventStates;
 	bool batchBegined = false;
 	std::unordered_map<std::string, EventData> batch;
@@ -494,12 +541,38 @@ public:
 			startTime = std::chrono::steady_clock::now();
 			lastTime = startTime;
 
+			auto systemNow = std::chrono::system_clock::now();
+			auto systemTime = std::chrono::system_clock::to_time_t(systemNow);
+			std::tm localTime{};
+			localtime_s(&localTime, &systemTime);
+
+			int currentHour = localTime.tm_hour;
+			int currentMinute = localTime.tm_min;
+
+			auto milliseconds = std::chrono::duration_cast<std::chrono::milliseconds>(systemNow.time_since_epoch());
+			auto remainingMilliseconds = (60 * 1000) - (milliseconds.count() % (60 * 1000));
+			auto nextClockUpdate = startTime + std::chrono::milliseconds(remainingMilliseconds);
+
+
 			while (isEventsRunning.load()) {
 				auto nowTime = std::chrono::steady_clock::now();
 				DeltaTime = std::chrono::duration<float>(nowTime - lastTime).count() / 1000.f;
 				Tick = std::chrono::duration<float>(nowTime - startTime).count();
 
 				lastTime = std::chrono::steady_clock::now();
+
+				if (nowTime >= nextClockUpdate)
+				{
+					systemNow = std::chrono::system_clock::now();
+					systemTime = std::chrono::system_clock::to_time_t(systemNow);
+
+					localtime_s(&localTime, &systemTime);
+
+					currentHour = localTime.tm_hour;
+					currentMinute = localTime.tm_min;
+
+					nextClockUpdate += std::chrono::minutes(1);
+				}
 
 				int currentVersion = eventsSnapshot.Version();
 				if (dataVersion != currentVersion) {
@@ -513,7 +586,7 @@ public:
 				}
 
 				std::queue<EventCommand> localCommands;
-				{ std::lock_guard lock(commandsMutex); std::swap(localCommands, outerCommandsJob); }
+				{ std::lock_guard lock(mutex); std::swap(localCommands, outerCommandsJob); }
 				while (!localCommands.empty()) {
 					auto& command = localCommands.front();
 
@@ -554,9 +627,20 @@ public:
 					if (time > 0 && state.initialized)
 						state.timer += time;
 
+					// TODO : make the option to erase static time ehen activated
+					if (event.second.staticTimer.size() > 0) {
+						bool timeTriggered = false;
+						for (auto& staticTime : event.second.staticTimer) {
+							if (staticTime.first % 12 == currentHour % 12 && staticTime.second % 12 == currentMinute % 12)
+								timeTriggered = true;
+						}
+
+						if (!timeTriggered)
+							continue;
+					}
+
 					if (!state.initialized)
 						state.initialized = true;
-
 
 
 					switch (event.second.type)
@@ -573,7 +657,7 @@ public:
 							}
 
 							{
-								std::lock_guard lock(jobsMutex);
+								std::lock_guard lock(mutex);
 								eventsJob.push(event.second.callback);
 							}
 						}
@@ -585,7 +669,7 @@ public:
 							}
 
 							if (event.second.elseCallback) {
-								std::lock_guard lock(jobsMutex);
+								std::lock_guard lock(mutex);
 								eventsJob.push(event.second.elseCallback);
 							}
 						}
@@ -602,7 +686,7 @@ public:
 							}
 
 							{
-								std::lock_guard lock(jobsMutex);
+								std::lock_guard lock(mutex);
 								eventsJob.push(event.second.callback);
 							}
 							eventsSnapshot.Erase(event.first);
@@ -619,7 +703,7 @@ public:
 								nextState.timer = Tick + time;
 							}
 
-							std::lock_guard lock(jobsMutex);
+							std::lock_guard lock(mutex);
 							eventsJob.push(event.second.callback);
 						}
 					}
@@ -633,7 +717,7 @@ public:
 								nextState.timer = Tick + time;
 							}
 
-							std::lock_guard lock(jobsMutex);
+							std::lock_guard lock(mutex);
 							eventsJob.push(event.second.callback);
 						}
 					}
@@ -652,51 +736,51 @@ public:
 		isEventsRunning = false;
 		eventsThread.join();
 	}
-	EventBuilder Once(std::string eventName, std::shared_ptr<Trigger> trigger, Event event, Event elseEvent = nullptr, std::function<float()> timer = Timed(0.f), bool executeImmediately = false) {
+	EventBuilder Once(std::string eventName, std::shared_ptr<Trigger> trigger, Event event, Event elseEvent = nullptr, std::function<float()> timer = Timed(0.f), bool executeImmediately = false, std::vector<std::pair<int, int>> staticTime = {}) {
 		if (!batchBegined)
-			eventsSnapshot.Insert(eventName, EventData{ eventName, ET_OneTime, trigger, event, elseEvent, timer, timer(), executeImmediately });
+			eventsSnapshot.Insert(eventName, EventData{ eventName, ET_OneTime, trigger, event, elseEvent, timer, timer(), executeImmediately ,staticTime });
 		else
-			batch.insert_or_assign(eventName, EventData{ eventName, ET_OneTime, trigger, event, elseEvent, timer, timer(), executeImmediately });
+			batch.insert_or_assign(eventName, EventData{ eventName, ET_OneTime, trigger, event, elseEvent, timer, timer(), executeImmediately, staticTime });
 
 		return EventBuilder(*this, eventName);
 	}
-	EventBuilder On(std::string eventName, std::shared_ptr<Trigger> trigger, Event event, Event elseEvent = nullptr, std::function<float()> timer = Timed(0.f), bool executeImmediately = false) {
+	EventBuilder On(std::string eventName, std::shared_ptr<Trigger> trigger, Event event, Event elseEvent = nullptr, std::function<float()> timer = Timed(0.f), bool executeImmediately = false, std::vector<std::pair<int, int>> staticTime = {}) {
 		if (!batchBegined)
-			eventsSnapshot.Insert(eventName, EventData{ eventName, ET_Trigger, trigger, event, elseEvent, timer, timer(), executeImmediately });
+			eventsSnapshot.Insert(eventName, EventData{ eventName, ET_Trigger, trigger, event, elseEvent, timer, timer(), executeImmediately, staticTime });
 		else
-			batch.insert_or_assign(eventName, EventData{ eventName, ET_Trigger, trigger, event, elseEvent, timer, timer(), executeImmediately });
+			batch.insert_or_assign(eventName, EventData{ eventName, ET_Trigger, trigger, event, elseEvent, timer, timer(), executeImmediately ,staticTime });
 
 		return EventBuilder(*this, eventName);
 	}
-	EventBuilder OnChange(std::string eventName, std::shared_ptr<Trigger> trigger, Event event, Event elseEvent = nullptr, std::function<float()> timer = Timed(0.f), bool executeImmediately = false) {
+	EventBuilder OnChange(std::string eventName, std::shared_ptr<Trigger> trigger, Event event, Event elseEvent = nullptr, std::function<float()> timer = Timed(0.f), bool executeImmediately = false, std::vector<std::pair<int, int>> staticTime = {}) {
 		if (!batchBegined)
-			eventsSnapshot.Insert(eventName, EventData{ eventName, ET_OnChange, trigger, event, elseEvent, timer, timer(), executeImmediately });
+			eventsSnapshot.Insert(eventName, EventData{ eventName, ET_OnChange, trigger, event, elseEvent, timer, timer(), executeImmediately, staticTime });
 		else
-			batch.insert_or_assign(eventName, EventData{ eventName, ET_OnChange, trigger, event, elseEvent, timer, timer(), executeImmediately });
+			batch.insert_or_assign(eventName, EventData{ eventName, ET_OnChange, trigger, event, elseEvent, timer, timer(), executeImmediately, staticTime });
 
 		return EventBuilder(*this, eventName);
 	}
-	EventBuilder While(std::string eventName, std::shared_ptr<Trigger> trigger, Event event, Event elseEvent = nullptr, std::function<float()> timer = Timed(0.f), bool executeImmediately = false) {
+	EventBuilder While(std::string eventName, std::shared_ptr<Trigger> trigger, Event event, Event elseEvent = nullptr, std::function<float()> timer = Timed(0.f), bool executeImmediately = false, std::vector<std::pair<int, int>> staticTime = {}) {
 		if (!batchBegined)
-			eventsSnapshot.Insert(eventName, EventData{ eventName, ET_Continuous, trigger, event, elseEvent, timer, timer() ,executeImmediately });
+			eventsSnapshot.Insert(eventName, EventData{ eventName, ET_Continuous, trigger, event, elseEvent, timer, timer() ,executeImmediately, staticTime });
 		else
-			batch.insert_or_assign(eventName, EventData{ eventName, ET_Continuous, trigger, event, elseEvent, timer, timer(), executeImmediately });
+			batch.insert_or_assign(eventName, EventData{ eventName, ET_Continuous, trigger, event, elseEvent, timer, timer(), executeImmediately ,staticTime });
 
 		return EventBuilder(*this, eventName);
 	}
 
 	void Activate(std::string eventName) {
-		std::lock_guard lock(commandsMutex);
+		std::lock_guard lock(mutex);
 		outerCommandsJob.push({ EVENT_ACTIVATE,eventName });
 	}
 
 	void DeActivate(std::string eventName) {
-		std::lock_guard lock(commandsMutex);
+		std::lock_guard lock(mutex);
 		outerCommandsJob.push({ EVENT_DEACTIVATE,eventName });
 	}
 
 	void Remove(std::string eventName) {
-		std::lock_guard lock(commandsMutex);
+		std::lock_guard lock(mutex);
 		outerCommandsJob.push({ EVENT_REMOVE,eventName });
 	}
 
@@ -713,7 +797,7 @@ public:
 	void HandleJobs() {
 		std::queue<Event> localJobs;
 		{
-			std::lock_guard lock(jobsMutex);
+			std::lock_guard lock(mutex);
 			std::swap(localJobs, eventsJob);
 		}
 
@@ -727,49 +811,49 @@ public:
 	}
 };
 
-inline EventBuilder& EventBuilder::ThenOnce(std::string nextEventName, std::shared_ptr<Trigger> trigger, Event event, Event elseEvent, std::function<float()> timer, bool executeImmediately) {
+inline EventBuilder& EventBuilder::ThenOnce(std::string nextEventName, std::shared_ptr<Trigger> trigger, Event event, Event elseEvent, std::function<float()> timer, bool executeImmediately, std::vector<std::pair<int, int>> staticTime) {
 	handler.eventStates[nextEventName].active = false;
 	handler.eventStates[eventName].nextEvent = nextEventName;
 	if (!handler.batchBegined)
-		handler.eventsSnapshot.Insert(nextEventName, EventData{ nextEventName, ET_OneTime, trigger, event, elseEvent, timer, timer(), executeImmediately });
+		handler.eventsSnapshot.Insert(nextEventName, EventData{ nextEventName, ET_OneTime, trigger, event, elseEvent, timer, timer(), executeImmediately, staticTime });
 	else
-		handler.batch.insert_or_assign(nextEventName, EventData{ nextEventName, ET_OneTime, trigger, event, elseEvent, timer, timer(), executeImmediately });
+		handler.batch.insert_or_assign(nextEventName, EventData{ nextEventName, ET_OneTime, trigger, event, elseEvent, timer, timer(), executeImmediately, staticTime });
 
 	eventName = nextEventName;
 	return *this;
 }
 
-inline EventBuilder& EventBuilder::ThenOn(std::string nextEventName, std::shared_ptr<Trigger> trigger, Event event, Event elseEvent, std::function<float()> timer, bool executeImmediately) {
+inline EventBuilder& EventBuilder::ThenOn(std::string nextEventName, std::shared_ptr<Trigger> trigger, Event event, Event elseEvent, std::function<float()> timer, bool executeImmediately, std::vector<std::pair<int, int>> staticTime) {
 	handler.eventStates[nextEventName].active = false;
 	handler.eventStates[eventName].nextEvent = nextEventName;
 	if (!handler.batchBegined)
-		handler.eventsSnapshot.Insert(nextEventName, EventData{ nextEventName, ET_Trigger, trigger, event, elseEvent, timer, timer(), executeImmediately });
+		handler.eventsSnapshot.Insert(nextEventName, EventData{ nextEventName, ET_Trigger, trigger, event, elseEvent, timer, timer(), executeImmediately, staticTime });
 	else
-		handler.batch.insert_or_assign(nextEventName, EventData{ nextEventName, ET_Trigger, trigger, event, elseEvent, timer, timer(), executeImmediately });
+		handler.batch.insert_or_assign(nextEventName, EventData{ nextEventName, ET_Trigger, trigger, event, elseEvent, timer, timer(), executeImmediately , staticTime });
 
 	eventName = nextEventName;
 	return *this;
 }
 
-inline EventBuilder& EventBuilder::ThenOnChange(std::string nextEventName, std::shared_ptr<Trigger> trigger, Event event, Event elseEvent, std::function<float()> timer, bool executeImmediately) {
+inline EventBuilder& EventBuilder::ThenOnChange(std::string nextEventName, std::shared_ptr<Trigger> trigger, Event event, Event elseEvent, std::function<float()> timer, bool executeImmediately, std::vector<std::pair<int, int>> staticTime) {
 	handler.eventStates[nextEventName].active = false;
 	handler.eventStates[eventName].nextEvent = nextEventName;
 	if (!handler.batchBegined)
-		handler.eventsSnapshot.Insert(nextEventName, EventData{ nextEventName, ET_OnChange, trigger, event, elseEvent, timer, timer(), executeImmediately });
+		handler.eventsSnapshot.Insert(nextEventName, EventData{ nextEventName, ET_OnChange, trigger, event, elseEvent, timer, timer(), executeImmediately, staticTime });
 	else
-		handler.batch.insert_or_assign(nextEventName, EventData{ nextEventName, ET_OnChange, trigger, event, elseEvent, timer, timer(), executeImmediately });
+		handler.batch.insert_or_assign(nextEventName, EventData{ nextEventName, ET_OnChange, trigger, event, elseEvent, timer, timer(), executeImmediately, staticTime });
 
 	eventName = nextEventName;
 	return *this;
 }
 
-inline EventBuilder& EventBuilder::ThenWhile(std::string nextEventName, std::shared_ptr<Trigger> trigger, Event event, Event elseEvent, std::function<float()> timer, bool executeImmediately) {
+inline EventBuilder& EventBuilder::ThenWhile(std::string nextEventName, std::shared_ptr<Trigger> trigger, Event event, Event elseEvent, std::function<float()> timer, bool executeImmediately, std::vector<std::pair<int, int>> staticTime) {
 	handler.eventStates[nextEventName].active = false;
 	handler.eventStates[eventName].nextEvent = nextEventName;
 	if (!handler.batchBegined)
-		handler.eventsSnapshot.Insert(nextEventName, EventData{ nextEventName, ET_Continuous, trigger, event, elseEvent, timer, timer(), executeImmediately });
+		handler.eventsSnapshot.Insert(nextEventName, EventData{ nextEventName, ET_Continuous, trigger, event, elseEvent, timer, timer(), executeImmediately, staticTime });
 	else
-		handler.batch.insert_or_assign(nextEventName, EventData{ nextEventName, ET_Continuous, trigger, event, elseEvent, timer, timer(), executeImmediately });
+		handler.batch.insert_or_assign(nextEventName, EventData{ nextEventName, ET_Continuous, trigger, event, elseEvent, timer, timer(), executeImmediately, staticTime });
 
 	eventName = nextEventName;
 	return *this;

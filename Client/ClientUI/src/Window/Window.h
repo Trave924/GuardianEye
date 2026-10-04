@@ -63,6 +63,11 @@ class Window {
 
 	void SendFps();
 
+	EventHandler events;
+	std::shared_ptr<std::vector<TimeEvent>> times;
+
+	TimeEvent inputTime;
+
 public:
 	Window(HINSTANCE& hInstance, int cmdShow);
 	~Window();
@@ -79,6 +84,7 @@ public:
 	void AppsTab();
 	void ScreenTab();
 	void DataUsageTab();
+	void TimeTab();
 
 	void GetAppsListed();
 	void GetAppsFound();
@@ -86,6 +92,8 @@ public:
 
 	void TableStyle();
 	void BuiltInStyle1();
+
+	void HandleEvents();
 
 	static LRESULT CALLBACK winProc(HWND hwnd, UINT uMsg, WPARAM wParam, LPARAM lParam);
 };

@@ -210,6 +210,8 @@ Window::Window(HINSTANCE& hInstance, int cmdShow)
 			});
 	}
 
+	HandleEvents();
+
 	{
 		std::lock_guard<std::mutex> lock(pipeMutex);
 
@@ -257,6 +259,7 @@ void Window::Update()
 	{
 		HandleMessages();
 		timer.Update();
+		events.HandleJobs();
 
 		HandleResize();
 		HandlePipe();
@@ -322,49 +325,32 @@ void Window::MainWindow()
 		flags
 	);
 
-	ImGui::TextColored(
-		ImVec4(0.25f, 0.65f, 1.0f, 1.0f),
-		"APP LOCKER"
-	);
+	ImGui::TextColored(ImVec4(0.25f, 0.65f, 1.0f, 1.0f),"APP LOCKER");
 
 	ImGui::SameLine();
 
-	ImGui::TextDisabled(
-		"  System Protection"
-	);
+	ImGui::TextDisabled("  System Protection");
 
 	ImGui::SameLine(
 		ImGui::GetWindowWidth() - 145.0f
 	);
 
 	if (pipeConnected)
-	{
-		ImGui::TextColored(
-			ImVec4(0.25f, 0.85f, 0.45f, 1.0f),
-			"● Connected"
-		);
-	}
+		ImGui::TextColored(ImVec4(0.25f, 0.85f, 0.45f, 1.0f),"● Connected");
 	else
-	{
-		ImGui::TextColored(
-			ImVec4(0.95f, 0.35f, 0.35f, 1.0f),
-			"● Offline"
-		);
-	}
+		ImGui::TextColored(ImVec4(0.95f, 0.35f, 0.35f, 1.0f),"● Offline");
+	
 
 	ImGui::Spacing();
 	ImGui::Separator();
 	ImGui::Spacing();
 
-	if (ImGui::BeginTabBar(
-		"##MainTabs",
-		ImGuiTabBarFlags_FittingPolicyScroll
-	))
-	{
+	if (ImGui::BeginTabBar("##MainTabs",ImGuiTabBarFlags_FittingPolicyScroll)){
 		MainTab();
 		AppsTab();
 		DataUsageTab();
 		ScreenTab();
+		TimeTab();
 
 		ImGui::EndTabBar();
 	}
@@ -963,6 +949,54 @@ void Window::DataUsageTab()
 	}
 }
 
+void Window::TimeTab()
+{
+	if (ImGui::BeginTabItem("Time"))
+	{
+		ImGui::Checkbox("Add Pray Times", &config::addPrayTimes);
+
+		static char inputName[128] = "";
+		ImGui::InputText("Event Name", inputName,sizeof(inputName));
+		ImGui::InputInt("Hours", &inputTime.hours);
+		ImGui::InputInt("Minutes", &inputTime.mins);
+
+		if (ImGui::Button("Add")) {
+			inputTime.name = inputName;
+			pipe.WriteMessage(TimeNameMessage(inputTime.name, inputTime.hours, inputTime.mins, true));
+		}
+
+		TableStyle();
+
+		if (ImGui::BeginTable("TimesTable",3,ImGuiTableFlags_BordersInnerH |ImGuiTableFlags_RowBg |ImGuiTableFlags_Resizable |ImGuiTableFlags_ScrollY |ImGuiTableFlags_SizingStretchProp |ImGuiTableFlags_NoBordersInBody)){
+			ImGui::TableSetupColumn("Name");
+
+			ImGui::TableSetupColumn("Time");
+
+			ImGui::TableHeadersRow();
+
+			if (times.use_count() > 0) {
+				for (auto& time : *times) {
+					ImGui::TableNextRow();
+
+					ImGui::TableSetColumnIndex(0);
+					ImGui::TextUnformatted(time.name.c_str());
+
+					ImGui::TableSetColumnIndex(1);
+					ImGui::Text("%02d:%02d", time.hours, time.mins);
+				}
+			}
+			
+
+			ImGui::EndTable();
+		}
+
+		ImGui::PopStyleColor(5);
+		ImGui::PopStyleVar(3);
+
+		ImGui::EndTabItem();
+	}
+}
+
 void Window::GetAppsListed()
 {
 	static int appsListedVersion = 0;
@@ -1247,4 +1281,12 @@ void Window::BuiltInStyle1()
 
 	colors[ImGuiCol_ModalWindowDimBg] =
 		ImVec4(0.02f, 0.03f, 0.04f, 0.65f);
+}
+
+void Window::HandleEvents()
+{
+	events.OnChange("PrayTimeChanged", Change([&]() {return config::timesSnapshot.Version(); }), [&]() {
+		times = config::timesSnapshot.Get();
+		
+	});
 }

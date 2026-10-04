@@ -1,6 +1,8 @@
 import { Server } from "socket.io";
 import express from "express";
 import dotenv from "dotenv";
+import cors from "cors";
+
 
 import fs from "fs";
 import path from "path";
@@ -22,6 +24,11 @@ const version = "0.9.1"
 const coreHash = "5855b4ad79598bd9c105591dfef59b768df3c54442d87b854503d7732b1feaae"
 const uiHash = "07fda4bfc32e65ceecc50dae4d8b1d856ab9592e388396d77cea2abe80bae591"
 const serviceHash = "aae800e263dfa6eb2f23fe0503885eb2778efa31d2518c46a8f6c58ac3973070"
+
+app.use(cors({
+	origin: "*"
+}));
+
 
 app.use(express.json());
 app.use("/auth", AuthRoute);
@@ -49,7 +56,6 @@ const io = new Server(expressServer, {
 	},
 });
 
-// Serializes ffmpeg conversions so periodic flushes never race on output.mp4.
 let conversionQueue = Promise.resolve();
 
 function enqueueConversion(file, fps, onReady) {
@@ -247,13 +253,10 @@ io.on("connection", (socket) => {
 		}
 	});
 
-	// Sent by the parent dashboard on load to fetch the latest stored
-	// usage data for the linked device. data = hwid string
+
 	socket.on("get-device-data", async (data) => {
 		try {
-			const hwid = typeof data === "string"
-				? data
-				: data && (data.hwid || data[0]);
+			const hwid = typeof data === "string" ? data : data && (data.hwid || data[0]);
 
 			if (!hwid) return;
 
@@ -338,8 +341,7 @@ io.on("connection", (socket) => {
 		clearTimeout(timeout);
 		timeout = setTimeout(flush, 3000);
 
-		// Force a segment periodically so the parent gets fresh video
-		// even while the child keeps streaming continuously.
+
 		if (Date.now() - streamStart >= 5000) {
 			flush();
 		}

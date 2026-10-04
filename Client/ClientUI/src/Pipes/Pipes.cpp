@@ -188,6 +188,22 @@ void PipesHandler::ReadMessage()
 			std::exit(0);
 			break;
 		}
+		case MT_SETTINGS_TIME_NAMES: {
+			if ((unsigned int)msg.header.type == VAT_BOOL) {
+				std::lock_guard lock(pipeMutex);
+				config::timesSnapshot.Swap(times);
+				times.clear();
+			}
+			else {
+				TimeEvent time;
+				time.name = ReadString(msg.payload, offset);
+				time.hours = ReadData<int>(msg.payload, offset);
+				time.mins = ReadData<int>(msg.payload, offset);
+				time.state = ReadData<bool>(msg.payload, offset);
+				times.push_back(time);
+			}
+			break;
+		}
 		default:
 			std::cout << "received unknown msg" << std::endl;
 			break;
