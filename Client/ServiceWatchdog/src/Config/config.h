@@ -5,6 +5,7 @@ namespace config {
 	extern std::atomic<bool> isServiceRunning;
 	extern const wchar_t* serviceName;
 	extern std::atomic<bool> autoOpenCore;
+	extern std::atomic<bool> openUI;
 }
 
 enum MSG_TYPE : uint8_t {
@@ -24,6 +25,8 @@ enum MSG_TYPE : uint8_t {
 	MT_SETTINGS_STOP_UI,
 	MT_SETTINGS_CORE_AUTO_OPEN,
 	MT_SETTINGS_SELECETED_APPS_ACTION,
+	MT_SETTINGS_TIME_NAMES,
+	MT_SETTINGS_OPEN_UI,
 };
 
 

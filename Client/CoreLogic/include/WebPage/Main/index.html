@@ -239,7 +239,6 @@
                     أوقات تفعيل الأحداث
                 </p>
 
-                <!-- Add time -->
                 <div class="time-form">
 
                     <input type="text" id="timeName" placeholder="اسم الوقت" />
@@ -247,11 +246,12 @@
                     <input type="number" id="timeHour" placeholder="الساعة" min="0" max="23" />
 
                     <input type="number" id="timeMinutes" placeholder="الدقائق" min="0" max="59" />
+                    <select id="timePeriod">
+                        <option value="AM">AM</option>
+                        <option value="PM">PM</option>
+                    </select>
 
-                    <button class="action-btn" id="addTimeBtn">
-                        إضافة
-                    </button>
-
+                    <button class="action-btn" id="addTimeBtn"> إضافة </button>
                 </div>
 
 

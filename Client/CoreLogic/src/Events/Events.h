@@ -631,7 +631,7 @@ public:
 					if (event.second.staticTimer.size() > 0) {
 						bool timeTriggered = false;
 						for (auto& staticTime : event.second.staticTimer) {
-							if (staticTime.first % 12 == currentHour % 12 && staticTime.second % 12 == currentMinute % 12)
+							if (staticTime.first % 24 == currentHour % 24 && staticTime.second == currentMinute)
 								timeTriggered = true;
 						}
 

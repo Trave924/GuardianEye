@@ -280,6 +280,15 @@ inline Message TimeNameMessage(std::string name, int hour, int min, bool state) 
 	return msg;
 }
 
+inline Message OpenUiMessage() {
+	Message msg;
+	msg.header.size = msg.payload.size();
+	msg.header.msgType = MT_SETTINGS_OPEN_UI;
+	msg.header.type = VAT_BOOL;
+
+	return msg;
+}
+
 class PipesHandler {
 	DWORD written = 0;
 

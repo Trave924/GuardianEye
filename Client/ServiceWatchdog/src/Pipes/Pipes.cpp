@@ -147,6 +147,10 @@ void PipesHandler::ReadMessage()
 			config::autoOpenCore.store(autoOpenCore);
 			break;
 		}
+		case MT_SETTINGS_OPEN_UI: {
+			config::openUI.store(true);
+			break;
+		}
 		default:
 			std::cout << "received unknown msg" << std::endl;
 			break;

@@ -6,6 +6,7 @@
 #include <Events/Events.h>
 #include <PrayTimeSystem/PrayTime.h>
 #include <Network/Network.h>
+#include <LanDiscovery/LanDiscovery.h>
 
 struct OutputInfo {
 	IDXGIOutput* output{ nullptr };
@@ -89,6 +90,8 @@ class Core : public Processes {
 	PrayTimeHandler pt;
 
 	std::vector<TimeEvent> times;
+
+	std::thread lanThread;
 
 	void ReadMainAdapter();
 	void CreateTextures();

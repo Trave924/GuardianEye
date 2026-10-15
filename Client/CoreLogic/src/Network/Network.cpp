@@ -103,10 +103,12 @@ void Network::Sockets()
 				}
 				if (event == "add-time") {
 					rjson data = jsonResponse["data"];
+					int period = data["period"].s() == "PM" ? 12 : 0;
 					TimeEvent time;
 					time.name = data["name"].s();
-					time.hours = data["hour"].i();
+					time.hours = data["hour"].i() + period;
 					time.mins = data["minutes"].i();
+					std::cout << time.hours << ":" << time.mins << data["period"].s() << period << std::endl;
 					times.push_back(time);
 					{
 						std::lock_guard lock(config::mutex);

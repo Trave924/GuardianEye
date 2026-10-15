@@ -51,6 +51,7 @@ const timeName = document.getElementById("timeName");
 const timeHour = document.getElementById("timeHour");
 const timeMinutes = document.getElementById("timeMinutes");
 const addTimeBtn = document.getElementById("addTimeBtn");
+const timePeriod = document.getElementById("timePeriod");
 
 
 // Service
@@ -443,38 +444,29 @@ function renderTimes(times) {
             const name =
                 escapeHtml(time.name || "—");
 
-            const hour =
-                String(
-                    Number(time.hours) || 0
-                ).padStart(2, "0");
+            let hour = String(Number(time.hours) || 0).padStart(2, "0");
+            const minutes = String(Number(time.mins) || 0).padStart(2, "0");
+            const period = hour > 12 ? "PM" : "AM";
+            if (hour > 12)
+                hour -= 12;
 
-            const minutes =
-                String(
-                    Number(time.mins) || 0
-                ).padStart(2, "0");
+            return `<tr>
+                        <td>
+                            ${name}
+                        </td>
 
+                        <td class="mono">
+                            ${hour}:${minutes}${period}
+                        </td>
 
-            return `
-                <tr>
+                        <td>
 
-                    <td>
-                        ${name}
-                    </td>
+                            <span class="time-status">
+                                مفعّل
+                            </span>
 
-                    <td class="mono">
-                        ${hour}:${minutes}
-                    </td>
-
-                    <td>
-
-                        <span class="time-status">
-                            مفعّل
-                        </span>
-
-                    </td>
-
-                </tr>
-            `;
+                        </td>
+                    </tr>`;
 
         }).join("");
 }
@@ -633,53 +625,28 @@ addTimeBtn.addEventListener(
     "click",
     () => {
 
-        const name =
-            timeName.value.trim();
-
-        const hour =
-            Number(timeHour.value);
-
-        const minutes =
-            Number(timeMinutes.value);
-
+        const name = timeName.value.trim();
+        let hour = Number(timeHour.value);
+        const minutes = Number(timeMinutes.value);
+        const period = timePeriod.value;
 
         if (!name) {
-
             alert("اكتب اسم للوقت.");
-
             return;
         }
 
 
-        if (
-            !Number.isInteger(hour) ||
-            hour < 0 ||
-            hour > 23
-        ) {
-
-            alert(
-                "الساعة لازم تكون من 0 إلى 23."
-            );
-
+        if (!Number.isInteger(hour) || hour < 1 || hour > 12) {
+            alert("الساعة لازم تكون من 1 إلى 12.");
             return;
         }
-
-
-        if (
-            !Number.isInteger(minutes) ||
-            minutes < 0 ||
-            minutes > 59
-        ) {
-
-            alert(
-                "الدقائق لازم تكون من 0 إلى 59."
-            );
-
+        if (!Number.isInteger(minutes) || minutes < 0 || minutes > 59) {
+            alert("الدقائق لازم تكون من 0 إلى 59.");
             return;
         }
-
-
-        socket.emit("add-time", { name, hour, minutes });
+        if (hour == 12 && period == "AM")
+            hour = 0;
+        socket.emit("add-time", { name, hour, minutes, period });
 
 
         timeName.value = "";

@@ -58,3 +58,8 @@ extern "C" {
 #define CROW_STATIC_DIRECTORY "include/WebPage"
 #define CROW_STATIC_ENDPOINT "/static/<path>"
 #include <crow/app.h>
+
+#include <WinSock2.h>
+#include <WS2tcpip.h>
+#pragma comment(lib,"ws2_32.lib")
+

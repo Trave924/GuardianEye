@@ -391,6 +391,7 @@
     <ClInclude Include="src\Config\config.h" />
     <ClInclude Include="src\Core\Core.h" />
     <ClInclude Include="src\Events\Events.h" />
+    <ClInclude Include="src\LanDiscovery\LanDiscovery.h" />
     <ClInclude Include="src\Network\Network.h" />
     <ClInclude Include="src\pch.h" />
     <ClInclude Include="src\Pipes\Pipes.h" />

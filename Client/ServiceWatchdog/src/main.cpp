@@ -17,8 +17,9 @@ std::thread pipeReaderThread;
 std::thread pipeWriterThread;
 PipesHandler pipe;
 
-bool CreateUserSessionProcess(const std::wstring& exePath,const std::wstring& workingDir){
+bool CreateUserSessionProcess(const std::wstring& exePath,const std::wstring& workingDir) {
 	DWORD sessionId = WTSGetActiveConsoleSessionId();
+	if (sessionId == 0xFFFFFFFF) return false;
 
 	HANDLE userToken = nullptr;
 	if (!WTSQueryUserToken(sessionId, &userToken))
@@ -52,21 +53,9 @@ bool CreateUserSessionProcess(const std::wstring& exePath,const std::wstring& wo
 
 	PROCESS_INFORMATION pi{};
 
-	BOOL ok = CreateProcessAsUserW(
-		primaryToken,
-		exePath.c_str(),
-		nullptr,
-		nullptr,
-		nullptr,
-		FALSE,
-		CREATE_UNICODE_ENVIRONMENT,
-		env,
-		workingDir.c_str(),
-		&si,
-		&pi);
+	BOOL ok = CreateProcessAsUserW(primaryToken, exePath.c_str(), nullptr, nullptr, nullptr, FALSE, CREATE_UNICODE_ENVIRONMENT, env, workingDir.c_str(), &si, &pi);
 
-	if (ok)
-	{
+	if (ok) {
 		CloseHandle(pi.hThread);
 		CloseHandle(pi.hProcess);
 	}
@@ -210,8 +199,6 @@ void WINAPI ServiceMain(DWORD argc, LPTSTR* argv)
 
 	SetState(SERVICE_START_PENDING);
 
-	SetState(SERVICE_RUNNING);
-
 	wchar_t exePath[MAX_PATH];
 	GetModuleFileNameW(nullptr, exePath, MAX_PATH);
 	std::filesystem::path base = std::filesystem::path(exePath).parent_path();
@@ -241,6 +228,9 @@ void WINAPI ServiceMain(DWORD argc, LPTSTR* argv)
 
 
 	dataUsageThread = std::thread([&]() {dataUsage.Init(); });
+
+	SetState(SERVICE_RUNNING);
+
 
 	while (config::isServiceRunning.load())
 	{
@@ -272,9 +262,9 @@ void WINAPI ServiceMain(DWORD argc, LPTSTR* argv)
 		}
 
 		if (config::autoOpenCore.load()) {
-			if (!pipe.uiOnline && pipe.readerOnline) {
+			/*if (!pipe.uiOnline && pipe.readerOnline) {
 				pipe.uiOnline = CreateUserSessionProcess(uiPath.c_str(), base.c_str());
-			}
+			}*/
 
 			if (!pipe.isOnline && !pipe.readerOnline && !pipe.coreOnline) {
 				if (pipeWriterThread.joinable()) {
@@ -283,7 +273,7 @@ void WINAPI ServiceMain(DWORD argc, LPTSTR* argv)
 
 				pipeWriterThread = std::thread([&]() {
 					pipe.CreatePipe();
-					});
+				});
 
 				pipe.coreOnline = CreateUserSessionProcess(corePath.c_str(), base.c_str());
 
@@ -294,10 +284,16 @@ void WINAPI ServiceMain(DWORD argc, LPTSTR* argv)
 				pipeReaderThread = std::thread([&]() {
 					pipe.ReadPipe(pipe.coreOnline);
 					pipe.ReadMessage();
-					});
+				});
 
 				pipe.uiOnline = false;
 			}
+		}
+
+		if (config::openUI.load()) {
+			pipe.uiOnline = CreateUserSessionProcess(uiPath.c_str(), base.c_str());
+
+			config::openUI.store(false);
 		}
 
 		std::this_thread::sleep_for(std::chrono::seconds(1));

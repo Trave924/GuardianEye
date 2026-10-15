@@ -225,19 +225,29 @@ Core::Core()
 		pipeService.Read();
 	});*/
 
-	pipeUI = PipesHandler(L"UI");
+	/*pipeUI = PipesHandler(L"UI");
 	pipeUI.CreatePipe();
 	pipeUI.ReadPipe();
 
 	pipeReaderUIThread = std::thread([&]() {
 		pipeUI.Read();
-	});
+	});*/
 
 	appsListed = appsListedSnapshot.Get();
 
 	InitEvents();
 
 	network.Start();
+
+	try {
+		LanDiscovery lanDiscovery;
+		lanThread = std::thread([&]() {
+			lanDiscovery.Search();
+		});
+	}
+	catch (std::exception& e) {
+		std::cout << e.what() << std::endl;
+	}
 }
 
 Core::~Core()
@@ -285,6 +295,7 @@ Core::~Core()
 	pipeReaderUIThread.join();
 	pipeWriterUIThread.join();
 	pipeUI.ClosePipes();
+	lanThread.join();
 
 	CloseHandle(sharedHandle);
 }
@@ -339,17 +350,22 @@ void Core::InitEvents()
 			pipeService.Read();
 		});
 	});*/
-	event.On("pipeUiOffline", When(pipeUI.isOnline, ET::EqualTo(false)), [&]() {
-		pipeUI.CreatePipe();
-		pipeUI.ReadPipe();
+	// TODO : there's a block in while find out why later
+	event.While("pipeUiOffline", When(pipeUI.isOnline, ET::EqualTo(false)), [&]() {
+		if ((GetAsyncKeyState(VK_SHIFT) & 0x8000) && (GetAsyncKeyState(VK_MENU) & 0x8000) && (GetAsyncKeyState('G') & 0x8000)) {
+			pipeService.WriteMessage(OpenUiMessage());
 
-		if (pipeReaderUIThread.joinable()) {
-			pipeReaderUIThread.join();
+			pipeUI.CreatePipe();
+			pipeUI.ReadPipe();
+
+			if (pipeReaderUIThread.joinable()) {
+				pipeReaderUIThread.join();
+			}
+
+			pipeReaderUIThread = std::thread([&]() {
+				pipeUI.Read();
+			});
 		}
-
-		pipeReaderUIThread = std::thread([&]() {
-			pipeUI.Read();
-		});
 	});
 	// not thread safe , check later
 	event.OnChange("newApps", Change([&]() {return config::appsSearching.size(); }), [&]() {
@@ -426,9 +442,8 @@ void Core::InitEvents()
 	event.On("PrayTimeStarted", When(config::prayTimeReady), [&]() {
 		event.BeginBatch();
 
-		for (auto& data : times) {
+		for (auto& data : times) 
 			event.On(data.name, When(config::prayTimeReady), PrintCopy(data.name, " Started"), nullptr, Timed(0.f), false, StaticTimed(data.hours,data.mins));
-		}
 
 		event.EndBatch();
 	});

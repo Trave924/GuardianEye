@@ -662,6 +662,9 @@
     <ClInclude Include="src\Network\Network.h">
       <Filter>Header Files</Filter>
     </ClInclude>
+    <ClInclude Include="src\LanDiscovery\LanDiscovery.h">
+      <Filter>Header Files</Filter>
+    </ClInclude>
   </ItemGroup>
   <ItemGroup>
     <None Include="include\curlpp\internal\CurlHandle.inl">

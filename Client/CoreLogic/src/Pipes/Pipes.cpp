@@ -164,6 +164,9 @@ void PipesHandler::Read()
 
 void PipesHandler::WriteMessage(Message msg)
 {
+	if (!isOnline)
+		return;
+
 	WriteFile(
 		pipeWriter,
 		&msg.header,
