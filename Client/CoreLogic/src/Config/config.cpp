@@ -37,4 +37,7 @@ namespace config {
 	Snapshot<std::queue<AppCommand>> appsCommands;
 
 	std::mutex mutex;
+
+	std::atomic<TIME_ACTION> timeAction = TA_NOTHING;
+	std::vector<std::wstring> timeActionApps;
 }

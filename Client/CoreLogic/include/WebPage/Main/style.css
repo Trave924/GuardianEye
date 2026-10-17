@@ -706,6 +706,120 @@ select option {
     z-index: 10;
 }
 
+/* ===== APPS: SEARCH / STATUS / ROW ACTIONS ===== */
+
+.search-box {
+    position: relative;
+    display: flex;
+    align-items: center;
+    margin-bottom: 12px;
+}
+
+.search-box input {
+    width: 100%;
+    height: 38px;
+    background: var(--ink);
+    border: 1px solid var(--line);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 8px 12px;
+    padding-inline-end: 60px;
+    font-size: 12.5px;
+    outline: none;
+    transition: border-color 0.15s ease;
+}
+
+.search-box input:focus {
+    border-color: var(--signal);
+}
+
+.search-box input::placeholder {
+    color: var(--text-dim);
+}
+
+.search-count {
+    position: absolute;
+    inset-inline-end: 12px;
+    font-family: "IBM Plex Mono", monospace;
+    font-size: 11px;
+    color: var(--text-dim);
+    pointer-events: none;
+}
+
+#appsTableBody tr {
+    transition: background 0.15s ease, opacity 0.2s ease;
+}
+
+#appsTableBody tr.is-terminated {
+    opacity: 0.5;
+}
+
+.app-status {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-size: 11px;
+    white-space: nowrap;
+    transition: background 0.2s ease, color 0.2s ease;
+}
+
+.app-status::before {
+    content: "";
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.app-status.free {
+    background: rgba(41, 214, 184, 0.12);
+    color: var(--signal);
+}
+
+.app-status.frozen {
+    background: rgba(232, 165, 69, 0.12);
+    color: var(--amber);
+}
+
+.app-status.terminated {
+    background: rgba(232, 93, 93, 0.10);
+    color: var(--danger);
+}
+
+.row-actions {
+    display: flex;
+    gap: 6px;
+}
+
+.row-btn {
+    border: 1px solid var(--line);
+    background: var(--surface-2);
+    color: var(--text);
+    padding: 5px 10px;
+    border-radius: 6px;
+    font-family: inherit;
+    font-size: 11.5px;
+    cursor: pointer;
+    white-space: nowrap;
+    transition: background 0.15s ease, border-color 0.15s ease, opacity 0.15s ease;
+}
+
+.row-btn.freeze:hover:not(:disabled) {
+    border-color: var(--amber);
+    background: rgba(232, 165, 69, 0.12);
+}
+
+.row-btn.terminate:hover:not(:disabled) {
+    border-color: var(--danger);
+    background: rgba(232, 93, 93, 0.12);
+}
+
+.row-btn:disabled {
+    opacity: 0.35;
+    cursor: not-allowed;
+}
 
 /* ============================================================
    MOBILE

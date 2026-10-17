@@ -72,38 +72,32 @@
                         </p>
                     </div>
                 </div>
+                <div class="search-box">
+                    <input type="search" id="appsSearch" placeholder="ابحث عن تطبيق..." autocomplete="off" />
+                    <span class="search-count" id="appsCount"></span>
+                </div>
 
                 <!-- Bulk controls -->
                 <div class="control-bar">
 
-                    <div class="control-group">
+                    <select id="appsAction">
+                        <option value="nothing">Nothing</option>
+                        <option value="freeze">Freeze</option>
+                        <option value="unfreeze">Unfreeze</option>
+                        <option value="terminate">Terminate</option>
+                    </select>
 
-                        <select id="selectedAppsAction">
-                            <option value="nothing">Nothing</option>
-                            <option value="freeze">Freeze selected</option>
-                            <option value="terminate">Terminate selected</option>
-                        </select>
+                    <button class="action-btn" id="applySelectedBtn">
+                        تطبيق على المحدد
+                    </button>
 
-                        <button class="action-btn" id="applySelectedBtn">
-                            تطبيق على المحدد
-                        </button>
+                    <button class="action-btn" id="applyAllBtn">
+                        تطبيق على الكل
+                    </button>
 
-                    </div>
-
-
-                    <div class="control-group">
-
-                        <select id="allAppsAction">
-                            <option value="nothing">Nothing</option>
-                            <option value="freeze">Freeze all</option>
-                            <option value="terminate">Terminate all</option>
-                        </select>
-
-                        <button class="action-btn" id="applyAllBtn">
-                            تطبيق على الكل
-                        </button>
-
-                    </div>
+                    <button class="action-btn" id="applyTimeBtn">
+                        تطبيق على المحدد للتوقيتات
+                    </button>
 
                 </div>
 
@@ -115,12 +109,10 @@
 
                         <thead>
                             <tr>
-                                <th class="check-col">
-                                    <input type="checkbox" id="selectAllApps">
-                                </th>
-
+                                <th class="check-col"><input type="checkbox" id="selectAllApps"></th>
                                 <th>التطبيق</th>
                                 <th>وقت الاستخدام</th>
+                                <th>الحالة</th>
                                 <th>الإجراء</th>
                             </tr>
                         </thead>

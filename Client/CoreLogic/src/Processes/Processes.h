@@ -41,6 +41,12 @@ protected:
 	std::unordered_map<DWORD, AppTCP> appsTCP;
 	EventAtomicValue<bool> appsTcpNewData = false;
 	std::queue<AppCommand> commands;
+
+	bool canPerform = false;
+	int performTimeout = 5;
+	int performTime = 0;
+	std::queue<Event> eventsJob;
+
 public:
 	Processes();
 	~Processes() = default;

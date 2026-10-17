@@ -26,16 +26,10 @@ const appsTableBody = document.getElementById("appsTableBody");
 
 const selectAllApps = document.getElementById("selectAllApps");
 
-const selectedAppsAction =
-    document.getElementById("selectedAppsAction");
-
-const allAppsAction =
-    document.getElementById("allAppsAction");
-
+const appsAction = document.getElementById("appsAction");
+const applyTimeBtn = document.getElementById("applyTimeBtn");
 const applySelectedBtn = document.getElementById("applySelectedBtn");
-
-const applyAllBtn =
-    document.getElementById("applyAllBtn");
+const applyAllBtn = document.getElementById("applyAllBtn");
 
 
 // Network
@@ -53,10 +47,12 @@ const timeMinutes = document.getElementById("timeMinutes");
 const addTimeBtn = document.getElementById("addTimeBtn");
 const timePeriod = document.getElementById("timePeriod");
 
+const appsSearch = document.getElementById("appsSearch");
+const appsCount = document.getElementById("appsCount");
+//const appsNoResults = document.getElementById("appsNoResults");
 
 // Service
-const stopServiceBtn =
-    document.getElementById("stopServiceBtn");
+const stopServiceBtn = document.getElementById("stopServiceBtn");
 
 
 video.muted = true;
@@ -286,79 +282,243 @@ function escapeHtml(str) {
 // APPS
 // ============================================================
 
-function renderAppsUsage(times) {
-    times = Array.isArray(times)
-        ? times.filter(
-            (t) => t && t.name
-        )
-        : [];
+// ============================================================
+// APPS (keyed in-place rendering)
+// ============================================================
 
+const STATUS_META = {
+    free: { label: "نشط", cls: "free" },
+    frozen: { label: "مجمّد", cls: "frozen" },
+    terminated: { label: "تم الإنهاء", cls: "terminated" },
+};
 
-    if (times.length === 0) {
+const ACTION_TO_STATUS = { freeze: "frozen", terminate: "terminated" };
 
-        appsEmpty.style.display = "";
-        appsTableBody.innerHTML = "";
+const appRows = new Map();    // name -> { tr, checkbox, timeCell, statusEl, freezeBtn, terminateBtn, status }
+let searchTerm = "";
 
+function normalizeStatus(s) {
+    s = String(s || "").toLowerCase();
+    if (["freeze", "frozen", "freezed", "suspended"].includes(s)) return "frozen";
+    if (["terminate", "terminated", "killed"].includes(s)) return "terminated";
+    return "free";
+}
+
+function setRowStatus(row, status) {
+    row.status = status;
+    const meta = STATUS_META[status];
+    row.statusEl.className = "app-status " + meta.cls;
+    row.statusEl.textContent = meta.label;
+    row.tr.classList.toggle("is-terminated", status === "terminated");
+    row.freezeBtn.disabled = status !== "free";
+    row.terminateBtn.disabled = status === "terminated";
+}
+
+function createAppRow(name) {
+    const tr = document.createElement("tr");
+    tr.dataset.name = name;
+
+    const checkTd = document.createElement("td");
+    checkTd.className = "check-col";
+    const checkbox = document.createElement("input");
+    checkbox.type = "checkbox";
+    checkbox.className = "app-checkbox";
+    checkTd.appendChild(checkbox);
+
+    const nameTd = document.createElement("td");
+    nameTd.className = "app-name";
+    nameTd.textContent = name;
+    nameTd.title = name;
+
+    const timeCell = document.createElement("td");
+    timeCell.className = "mono";
+
+    const statusTd = document.createElement("td");
+    const statusEl = document.createElement("span");
+    statusTd.appendChild(statusEl);
+
+    const actionsTd = document.createElement("td");
+    const actions = document.createElement("div");
+    actions.className = "row-actions";
+
+    const freezeBtn = document.createElement("button");
+    freezeBtn.className = "row-btn freeze";
+    freezeBtn.dataset.action = "freeze";
+    freezeBtn.textContent = "تجميد";
+
+    const terminateBtn = document.createElement("button");
+    terminateBtn.className = "row-btn terminate";
+    terminateBtn.dataset.action = "terminate";
+    terminateBtn.textContent = "إنهاء";
+
+    actions.append(freezeBtn, terminateBtn);
+    actionsTd.appendChild(actions);
+
+    tr.append(checkTd, nameTd, timeCell, statusTd, actionsTd);
+
+    const row = { tr, checkbox, timeCell, statusEl, freezeBtn, terminateBtn, status: "free" };
+    setRowStatus(row, "free");
+    return row;
+}
+
+function renderAppsUsage(apps) {
+
+    apps = Array.isArray(apps) ? apps.filter((a) => a && a.name) : [];
+
+    const seen = new Set();
+
+    apps.forEach((app, index) => {
+
+        const name = String(app.name);
+        seen.add(name);
+
+        let row = appRows.get(name);
+
+        if (!row) {
+            row = createAppRow(name);
+            appRows.set(name, row);
+        }
+
+        // update only what changed
+        const timeText = formatDuration(app.time);
+        if (row.timeCell.textContent !== timeText) {
+            row.timeCell.textContent = timeText;
+        }
+
+        // server-provided status wins if present, otherwise keep local one
+        if (app.status !== undefined) {
+            const s = normalizeStatus(app.status);
+            if (s !== row.status) setRowStatus(row, s);
+        }
+
+        // keep server order without recreating rows
+        if (appsTableBody.children[index] !== row.tr) {
+            appsTableBody.insertBefore(row.tr, appsTableBody.children[index] || null);
+        }
+    });
+
+    // remove apps that no longer exist
+    for (const [name, row] of appRows) {
+        if (!seen.has(name)) {
+            row.tr.remove();
+            appRows.delete(name);
+        }
+    }
+
+    appsEmpty.style.display = appRows.size === 0 ? "" : "none";
+
+    applyAppsFilter();
+}
+
+// ---------- search ----------
+
+function applyAppsFilter() {
+
+    const term = searchTerm.trim().toLowerCase();
+    let visible = 0;
+
+    for (const [name, row] of appRows) {
+        const match = !term || name.toLowerCase().includes(term);
+        row.tr.hidden = !match;
+        if (match) visible++;
+    }
+
+    appsCount.textContent = appRows.size ? `${visible}/${appRows.size}` : "";
+    //appsNoResults.style.display = appRows.size > 0 && visible === 0 ? "" : "none";
+
+    syncSelectAll();
+}
+
+appsSearch.addEventListener("input", () => {
+    searchTerm = appsSearch.value;
+    applyAppsFilter();
+});
+
+// ---------- selection ----------
+
+function getVisibleRows() {
+    return [...appRows.entries()].filter(([, row]) => !row.tr.hidden);
+}
+
+function syncSelectAll() {
+    const visible = getVisibleRows();
+    selectAllApps.checked =
+        visible.length > 0 && visible.every(([, row]) => row.checkbox.checked);
+}
+
+selectAllApps.addEventListener("change", () => {
+    // affects only the rows currently shown by the search filter
+    getVisibleRows().forEach(([, row]) => {
+        row.checkbox.checked = selectAllApps.checked;
+    });
+});
+
+appsTableBody.addEventListener("change", (event) => {
+    if (event.target.classList.contains("app-checkbox")) syncSelectAll();
+});
+
+// ---------- actions ----------
+
+function markStatus(names, action) {
+    const status = ACTION_TO_STATUS[action];
+    if (!status) return;
+    names.forEach((name) => {
+        const row = appRows.get(name);
+        if (row) setRowStatus(row, status);
+    });
+}
+
+// per-app buttons
+appsTableBody.addEventListener("click", (event) => {
+
+    const btn = event.target.closest(".row-btn");
+    if (!btn || btn.disabled) return;
+
+    const name = btn.closest("tr").dataset.name;
+    const action = btn.dataset.action;
+
+    socket.emit("app-action", { app: name, action });
+    markStatus([name], action);
+});
+
+// selected apps
+applySelectedBtn.addEventListener("click", () => {
+
+    const action = appsAction.value;
+
+    const apps = getVisibleRows().filter(([, row]) => row.checkbox.checked).map(([name]) => name);
+
+    if (apps.length === 0) {
+        alert("اختار تطبيق واحد على الأقل.");
         return;
     }
 
+    socket.emit("apps-action", { action, apps });
+    markStatus(apps, action);
+});
 
-    appsEmpty.style.display = "none";
+applyTimeBtn.addEventListener("click", () => {
 
+    const action = appsAction.value;
+    const apps = getVisibleRows().filter(([, row]) => row.checkbox.checked).map(([name]) => name);
 
-    appsTableBody.innerHTML =
-        times.map((app, index) => {
+    if (apps.length === 0) {
+        alert("اختار تطبيق واحد على الأقل.");
+        return;
+    }
 
-            const name =
-                escapeHtml(app.name);
+    socket.emit("time-action", { action, apps });
+});
 
-            return `
-                <tr>
+// all apps
+applyAllBtn.addEventListener("click", () => {
 
-                    <td class="check-col">
-                        <input
-                            type="checkbox"
-                            class="app-checkbox"
-                            data-index="${index}"
-                            data-name="${name}"
-                        >
-                    </td>
+    const action = appsAction.value;
+    if (action === "nothing") return;
 
-                    <td class="app-name"
-                        title="${name}">
-                        ${name}
-                    </td>
-
-                    <td class="mono">
-                        ${formatDuration(app.time)}
-                    </td>
-
-                    <td>
-
-                        <select
-                            class="app-action"
-                            data-name="${name}"
-                        >
-                            <option value="nothing">
-                                Nothing
-                            </option>
-
-                            <option value="freeze">
-                                Freeze
-                            </option>
-
-                            <option value="terminate">
-                                Terminate
-                            </option>
-                        </select>
-
-                    </td>
-
-                </tr>
-            `;
-
-        }).join("");
-}
+    socket.emit("apps-action-all", { action });
+    markStatus([...appRows.keys()], action);
+});
 
 
 // ============================================================
@@ -523,58 +683,6 @@ appsTableBody.addEventListener(
             );
     }
 );
-
-
-// ============================================================
-// SELECTED APPS ACTION
-// ============================================================
-
-applySelectedBtn.addEventListener(
-    "click",
-    () => {
-        const action = selectedAppsAction.value;
-
-        const selected = [...document.querySelectorAll(".app-checkbox:checked")];
-
-        if (selected.length === 0) {
-            alert("اختار تطبيق واحد على الأقل.");
-            return;
-        }
-
-        const apps = selected.map((checkbox) => checkbox.dataset.name);
-
-        socket.emit("apps-action", { action, apps });
-    }
-);
-
-
-// ============================================================
-// ALL APPS ACTION
-// ============================================================
-
-applyAllBtn.addEventListener(
-    "click",
-    () => {
-
-        const action =
-            allAppsAction.value;
-
-
-        if (action === "nothing") {
-            return;
-        }
-
-
-        socket.emit(
-            "apps-action-all",
-            {
-                hwid: parentHwid,
-                action
-            }
-        );
-    }
-);
-
 
 // ============================================================
 // INDIVIDUAL APP ACTION

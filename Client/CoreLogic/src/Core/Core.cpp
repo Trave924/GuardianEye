@@ -202,22 +202,14 @@ Core::Core()
 	ID3D11DeviceContext* baseContext{ nullptr };
 
 
-	D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, 0, nullptr, 0,
-		D3D11_SDK_VERSION,
-		&baseDevice, 0, &baseContext);
-
-	baseDevice->QueryInterface(
-		IID_PPV_ARGS(&pDevice)
-	);
-
-	baseContext->QueryInterface(
-		IID_PPV_ARGS(&pContext)
-	);
+	D3D11CreateDevice(nullptr, D3D_DRIVER_TYPE_HARDWARE, nullptr, 0, nullptr, 0,D3D11_SDK_VERSION,&baseDevice, 0, &baseContext);
+	baseDevice->QueryInterface(IID_PPV_ARGS(&pDevice));
+	baseContext->QueryInterface(IID_PPV_ARGS(&pContext));
 
 	ReadMainAdapter();
 	CreateTextures();
 	InitEncoder();
-
+	
 	/*pipeService = PipesHandler(L"Service");
 	pipeService.CreatePipe();
 	pipeService.ReadPipe();
@@ -457,11 +449,44 @@ void Core::InitEvents()
 			if (time.state) {
 				if (std::find_if(times.begin(), times.end(), [&time](const TimeEvent& t) {return t.name == time.name; }) == times.end ()) {
 					times.push_back(time);
-					event.On(time.name, When(config::prayTimeReady), PrintCopy(time.name, " Started"), nullptr, Timed(0.f), false, StaticTimed(time.hours, time.mins));
+					event.On(time.name, When(config::prayTimeReady), Do(PrintCopy(time.name, " Started"), [&](){
+						std::vector<std::wstring> apps;
+						auto action = config::timeAction.load();
+						{ std::lock_guard lock(config::mutex); apps = config::timeActionApps; }
+						if (action == TA_NOTHING) {
+							for (auto& name : apps) 
+								ResumeProcess(name);
+						}
+						else if (action == TA_FREEZE) {
+							for (auto& name : apps)
+								SuspendProcess(name);
+						}
+						else if (action == TA_TERMINATE) {
+							for (auto& name : apps)
+								TermenaiteProcess(name);
+						}
+							
+					}), nullptr, Timed(0.f), false, StaticTimed(time.hours, time.mins));
 				}
 				else {
 					event.Remove(time.name);
-					event.On(time.name, When(config::prayTimeReady), PrintCopy(time.name, " Started"), nullptr, Timed(0.f), false, StaticTimed(time.hours, time.mins));
+					event.On(time.name, When(config::prayTimeReady), Do(PrintCopy(time.name, " Started"),[&](){
+						std::vector<std::wstring> apps;
+						auto action = config::timeAction.load();
+						{ std::lock_guard lock(config::mutex); apps = config::timeActionApps; }
+						if (action == TA_NOTHING) {
+							for (auto& name : apps)
+								ResumeProcess(name);
+						}
+						else if (action == TA_FREEZE) {
+							for (auto& name : apps)
+								SuspendProcess(name);
+						}
+						else if (action == TA_TERMINATE) {
+							for (auto& name : apps)
+								TermenaiteProcess(name);
+						}
+					}), nullptr, Timed(0.f), false, StaticTimed(time.hours, time.mins));
 					// add overwrite
 				}
 			}

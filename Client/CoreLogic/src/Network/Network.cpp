@@ -108,7 +108,11 @@ void Network::Sockets()
 					time.name = data["name"].s();
 					time.hours = data["hour"].i() + period;
 					time.mins = data["minutes"].i();
-					std::cout << time.hours << ":" << time.mins << data["period"].s() << period << std::endl;
+					/*time.action = data["action"].s();
+					auto apps = data["apps"].lo();
+					for (auto& app : apps) 
+						time.apps.push_back(app.s());*/
+					
 					times.push_back(time);
 					{
 						std::lock_guard lock(config::mutex);
@@ -132,6 +136,42 @@ void Network::Sockets()
 						config::appsCommands.PushQueue(commands);
 					}
 				}
+				
+				if (event == "app-action") {
+					rjson data = jsonResponse["data"];
+					auto action = data["action"].s();
+					auto app = data["app"].s();
+					AppCommand appCommand;
+					appCommand.command = action;
+					appCommand.name = std::wstring(app.begin(), app.end());
+					commands.push(appCommand);
+					{
+						std::lock_guard lock(config::mutex);
+						config::appsCommands.PushQueue(commands);
+					}
+				}
+				if (event == "time-action") {
+					rjson data = jsonResponse["data"];
+					auto action = data["action"].s();
+					auto apps = data["apps"].lo();
+
+					std::vector<std::wstring> appsVector;
+					for (auto& app : apps) 
+						appsVector.push_back(std::wstring(app.s().begin(), app.s().end()));
+
+					{
+						std::lock_guard lock(config::mutex);
+						config::timeActionApps = appsVector;
+					}
+
+					if (action == "nothing")
+						config::timeAction.store(TA_NOTHING);
+					else if (action == "freeze")
+						config::timeAction.store(TA_FREEZE);
+					else if (action == "terminate")
+						config::timeAction.store(TA_TERMINATE);
+				}
+
 			}
 			
 		}

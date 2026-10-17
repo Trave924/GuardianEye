@@ -243,9 +243,6 @@ void Processes::ResumeProcess(std::wstring process)
 	if (!app.process)
 		app.process = OpenProcess(PROCESS_TERMINATE | PROCESS_SUSPEND_RESUME | PROCESS_QUERY_INFORMATION, FALSE, app.PID);
 	if (app.process) {
-		if (!app.paused)
-			return;
-
 		NtResumeProcess(app.process);
 		app.paused = false;
 	}
@@ -302,22 +299,40 @@ void Processes::Update()
 
 		bool appsEdited = false;
 		auto appsFound = *appsFoundSnapshot.Get();
-		for (auto& [name ,app] : appsFound) {
+		
+		for (auto& [name, app] : appsFound) {
 			if (app.state == app.lastState)
 				continue;
 			if (app.state == "nothing")
 				ResumeProcess(name);
-			else if (app.state == "freeze")
-				SuspendProcess(name);
-			else if (app.state == "terminate")
-				TermenaiteProcess(name);
+			else if (app.state == "freeze") {
+				canPerform = true;
+				eventsJob.push([&]() {SuspendProcess(name); });
+			}
+			else if (app.state == "terminate") {
+				canPerform = true;
+				eventsJob.push([&]() {TermenaiteProcess(name); });
+			}
 
 			app.lastState = app.state;
 			appsEdited = true;
 		}
-		if(appsEdited)
+		if (appsEdited)
 			appsFoundSnapshot.Publish(std::move(appsFound));
+		
+		if (performTime >= performTimeout) {
+			while (!eventsJob.empty()) {
+				auto& event = eventsJob.front();
+				event();
+				eventsJob.pop();
+			}
 
+			performTime = 0;
+			canPerform = false;
+		}
+
+		if(canPerform)
+			performTime++;
 
 		std::this_thread::sleep_for(std::chrono::seconds(1));
 	}

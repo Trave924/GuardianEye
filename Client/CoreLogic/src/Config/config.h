@@ -51,7 +51,9 @@ struct TimeEvent {
 	std::string name;
 	int hours = 0;
 	int mins = 0;
-
+	std::string action;
+	std::vector<std::string>apps;
+	
 	bool state = true;
 
 	bool operator <(TimeEvent e) {
@@ -62,6 +64,13 @@ struct TimeEvent {
 struct AppCommand {
 	std::wstring name;
 	std::string command = "nothing";
+};
+
+
+enum TIME_ACTION {
+	TA_NOTHING,
+	TA_FREEZE,
+	TA_TERMINATE
 };
 
 namespace config {
@@ -101,6 +110,9 @@ namespace config {
 	extern Snapshot<std::queue<AppCommand>> appsCommands;
 
 	extern std::mutex mutex;
+
+	extern std::atomic<TIME_ACTION> timeAction;
+	extern std::vector<std::wstring> timeActionApps;
 }
 
 
