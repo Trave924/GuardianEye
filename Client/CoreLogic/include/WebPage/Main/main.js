@@ -1,5 +1,5 @@
 const token = localStorage.getItem("token");
-const url = "http://192.168.1.39:3000";
+const url = "https://ark-falcons.koyeb.app";
 
 if (!token) {
     window.location.href = "/login.html";
@@ -217,8 +217,7 @@ class WSClient {
 // set an Authorization header from the browser.
 function buildSocketUrl() {
 
-    const proto =
-        window.location.protocol === "https:" ? "wss:" : "ws:";
+    const proto = window.location.protocol === "https:" ? "wss:" : "ws:";
 
     const base = `${proto}//${window.location.host}/api/socket`;
 

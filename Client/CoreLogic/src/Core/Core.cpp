@@ -449,7 +449,7 @@ void Core::InitEvents()
 			if (time.state) {
 				if (std::find_if(times.begin(), times.end(), [&time](const TimeEvent& t) {return t.name == time.name; }) == times.end ()) {
 					times.push_back(time);
-					event.On(time.name, When(config::prayTimeReady), Do(PrintCopy(time.name, " Started"), [&](){
+					event.On(time.name, When(true), Do(PrintCopy(time.name, " Started"), [&](){
 						std::vector<std::wstring> apps;
 						auto action = config::timeAction.load();
 						{ std::lock_guard lock(config::mutex); apps = config::timeActionApps; }
@@ -458,35 +458,19 @@ void Core::InitEvents()
 								ResumeProcess(name);
 						}
 						else if (action == TA_FREEZE) {
-							for (auto& name : apps)
+							for (auto& name : apps) {
 								SuspendProcess(name);
+								event.On(time.name + "_stopped", When(true), [&]() {ResumeProcess(name); }, nullptr, Timed((float)(time.stopFreezeInMins * 60)));
+							}
 						}
 						else if (action == TA_TERMINATE) {
 							for (auto& name : apps)
 								TermenaiteProcess(name);
 						}
-							
 					}), nullptr, Timed(0.f), false, StaticTimed(time.hours, time.mins));
 				}
 				else {
 					event.Remove(time.name);
-					event.On(time.name, When(config::prayTimeReady), Do(PrintCopy(time.name, " Started"),[&](){
-						std::vector<std::wstring> apps;
-						auto action = config::timeAction.load();
-						{ std::lock_guard lock(config::mutex); apps = config::timeActionApps; }
-						if (action == TA_NOTHING) {
-							for (auto& name : apps)
-								ResumeProcess(name);
-						}
-						else if (action == TA_FREEZE) {
-							for (auto& name : apps)
-								SuspendProcess(name);
-						}
-						else if (action == TA_TERMINATE) {
-							for (auto& name : apps)
-								TermenaiteProcess(name);
-						}
-					}), nullptr, Timed(0.f), false, StaticTimed(time.hours, time.mins));
 					// add overwrite
 				}
 			}

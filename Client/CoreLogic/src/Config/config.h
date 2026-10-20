@@ -53,6 +53,7 @@ struct TimeEvent {
 	int mins = 0;
 	std::string action;
 	std::vector<std::string>apps;
+	int stopFreezeInMins = 5;
 	
 	bool state = true;
 

@@ -76,6 +76,7 @@ void Network::Sockets()
 					try {
 						nlohmann::json bodyJson = { {"hwid", HWID} };
 						auto body = bodyJson.dump();
+						std::string response;
 
 						curl_slist* headers{ nullptr };
 						headers = curl_slist_append(headers, "Content-Type: application/json");
@@ -86,7 +87,11 @@ void Network::Sockets()
 						curl_easy_setopt(curl, CURLOPT_HTTPHEADER, headers);
 						curl_easy_setopt(curl, CURLOPT_POSTFIELDS, body.c_str());
 
-						auto response = curl_easy_perform(curl);
+						curl_easy_setopt(curl, CURLOPT_POSTFIELDSIZE, static_cast<long>(body.size()));
+						curl_easy_setopt(curl, CURLOPT_WRITEFUNCTION, write_callback);
+						curl_easy_setopt(curl, CURLOPT_WRITEDATA, &response);
+						
+						auto res = curl_easy_perform(curl);
 
 						json msg;
 						msg["event"] = "PendingDevice";
@@ -182,6 +187,7 @@ void Network::Sockets()
 	})
 	.onclose([&](crow::websocket::connection& conn, const std::string& reason, uint16_t code) {
 		std::cout << "Client disconnected\n";
+		std::cout << "[WS] Closed: " << code << " reason: " << reason << std::endl;
 		if (socket == &conn)
 			socket = nullptr;
 	});

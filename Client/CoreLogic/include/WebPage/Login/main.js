@@ -233,7 +233,7 @@ submitBtn.addEventListener("click", async () => {
     msgBox.className = "msg";
 
     const password = passwordField.value;
-    const url = "http://192.168.1.39:3000";
+    const url = "https://ark-falcons.koyeb.app";
 
     const endpoint = isRegisterMode ? url + "/auth/register" : url + "/auth/login";
     const body = isRegisterMode

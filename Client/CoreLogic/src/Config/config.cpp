@@ -10,7 +10,7 @@ namespace config {
 	std::unordered_set<std::wstring> appsSearching;
 	int fps = 1;
 	EventValue<bool> captureScreen = true;
-	std::string url = "http://localhost:3000";
+	std::string url = "https://ark-falcons.koyeb.app";
 
 	const wchar_t* serviceName = L"GuardianEyeService";
 	std::atomic<float> tick = 0.f;

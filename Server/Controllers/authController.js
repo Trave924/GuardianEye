@@ -63,8 +63,7 @@ export const Register = async (req, res) => {
             },
         });
     } catch (err) {
-        console.error(err);
-        return res.status(500).json({ message: "Server error" });
+        return res.status(500).json({ success: false, message: "Server error: " + err });
     }
 };
 
@@ -111,11 +110,7 @@ export const Login = async (req, res) => {
         });
 
     } catch (err) {
-        console.error(err);
-
-        return res.status(500).json({
-            message: "Server error"
-        });
+        return res.status(500).json({ success: false, message: "Server error: " + err });
     }
 };
 
@@ -128,8 +123,7 @@ export const GetMe = async (req, res) => {
         }
         return res.status(200).json({ parent });
     } catch (err) {
-        console.error(err);
-        return res.status(500).json({ message: "Server error" });
+        return res.status(500).json({ success: false, message: "Server error: " + err });
     }
 };
 
@@ -159,11 +153,7 @@ export const RegisterClient = async (req, res) => {
         });
 
     } catch (err) {
-        console.error(err);
-        return res.status(500).json({
-            success: false,
-            message: "Server error"
-        });
+        return res.status(500).json({ success: false, message: "Server error: " + err });
     }
 }
 
