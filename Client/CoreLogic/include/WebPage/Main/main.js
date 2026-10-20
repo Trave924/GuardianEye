@@ -227,8 +227,167 @@ function buildSocketUrl() {
 }
 
 
-const socket = new WSClient(buildSocketUrl());
+let socket = null;
 
+async function loadSession() {
+    try {
+        const res = await fetch(url + "/auth/me", {
+            headers: {
+                Authorization: `Bearer ${token}`
+            }
+        });
+
+        if (!res.ok) {
+            localStorage.removeItem("token");
+            window.location.replace("./login.html");
+            return;
+        }
+
+        const data = await res.json();
+
+        parentName.textContent = data.parent.name;
+        deviceHwid.textContent = data.parent.hwid;
+        parentHwid = data.parent.hwid;
+
+        deviceLinkedAt.textContent =
+            new Date(data.parent.createdAt).toLocaleDateString("ar-EG");
+
+        loadingVeil.style.display = "none";
+
+        socket = new WSClient(buildSocketUrl());
+
+        socket.emit("get-device-data", parentHwid);
+
+        // ============================================================
+        // SOCKET CONNECTION
+        // ============================================================
+
+        socket.on(
+            "connect",
+            () => {
+
+                devicePill.classList.remove(
+                    "offline"
+                );
+
+                devicePill.classList.add(
+                    "online"
+                );
+
+                deviceStatusText.textContent =
+                    "متصل بالسيرفر";
+            }
+        );
+
+
+        socket.on(
+            "disconnect",
+            () => {
+
+                devicePill.classList.remove(
+                    "online"
+                );
+
+                devicePill.classList.add(
+                    "offline"
+                );
+
+                deviceStatusText.textContent =
+                    "غير متصل";
+            }
+        );
+
+
+        socket.on(
+            "connect_error",
+            (err) => {
+
+                console.error(
+                    "socket connect_error:",
+                    err
+                );
+            }
+        );
+
+
+        // ============================================================
+        // VIDEO
+        // ============================================================
+
+        socket.on(
+            "video-ready",
+            (data) => {
+
+                video.src =
+                    data.url;
+
+                video.load();
+
+                video.style.display =
+                    "block";
+
+                screenEmpty.style.display =
+                    "none";
+
+                video.play().catch(() => { });
+            }
+        );
+
+
+        // ============================================================
+        // APPS DATA
+        // ============================================================
+
+        socket.on("apps-usage", (data) => {
+            if (data && data.hwid && parentHwid && data.hwid !== parentHwid)
+                return;
+            renderAppsUsage(data && data.times);
+        });
+
+
+        // ============================================================
+        // NETWORK DATA
+        // ============================================================
+
+        socket.on("tcp-usage", (data) => {
+            if (data && data.hwid && parentHwid && data.hwid !== parentHwid)
+                return;
+            renderTcpUsage(data && data.session);
+        });
+
+        socket.on("time-usage", (data) => {
+            if (data && data.hwid && parentHwid && data.hwid !== parentHwid)
+                return;
+            renderTimes(data && data.events);
+        });
+
+        // ============================================================
+        // DEVICE DATA
+        // ============================================================
+
+        socket.on(
+            "device-data",
+            (data) => {
+
+                renderAppsUsage(
+                    data && data.times
+                );
+
+                renderTcpUsage(
+                    data && data.session
+                );
+
+                renderTimes(
+                    data && data.events
+                );
+            }
+        );
+
+    } catch (err) {
+        loadingVeil.textContent = "تعذر الاتصال بالسيرفر " + err;
+        console.error(err);
+    }
+}
 
 // ============================================================
 // HELPERS
@@ -796,69 +955,7 @@ stopServiceBtn.addEventListener(
 // SESSION
 // ============================================================
 
-async function loadSession() {
 
-    try {
-
-        const res =
-            await fetch(
-                url + "/auth/me",
-                {
-                    headers: {
-                        Authorization:
-                            `Bearer ${token}`,
-                    },
-                }
-            );
-
-
-        if (!res.ok) {
-
-            localStorage.removeItem("token");
-
-            window.location.href =
-                "./login.html";
-
-            return;
-        }
-
-
-        const data =
-            await res.json();
-
-
-        parentName.textContent =
-            data.parent.name;
-
-        deviceHwid.textContent =
-            data.parent.hwid;
-
-        deviceLinkedAt.textContent =
-            new Date(
-                data.parent.createdAt
-            ).toLocaleDateString("ar-EG");
-
-
-        parentHwid =
-            data.parent.hwid;
-
-
-        loadingVeil.style.display =
-            "none";
-
-
-        socket.emit(
-            "get-device-data",
-            parentHwid
-        );
-
-    } catch (err) {
-
-        loadingVeil.textContent = "تعذر الاتصال بالسيرفر " + err;
-
-        console.error(err);
-    }
-}
 
 
 // ============================================================
@@ -877,130 +974,7 @@ logoutBtn.addEventListener(
 );
 
 
-// ============================================================
-// SOCKET CONNECTION
-// ============================================================
 
-socket.on(
-    "connect",
-    () => {
-
-        devicePill.classList.remove(
-            "offline"
-        );
-
-        devicePill.classList.add(
-            "online"
-        );
-
-        deviceStatusText.textContent =
-            "متصل بالسيرفر";
-    }
-);
-
-
-socket.on(
-    "disconnect",
-    () => {
-
-        devicePill.classList.remove(
-            "online"
-        );
-
-        devicePill.classList.add(
-            "offline"
-        );
-
-        deviceStatusText.textContent =
-            "غير متصل";
-    }
-);
-
-
-socket.on(
-    "connect_error",
-    (err) => {
-
-        console.error(
-            "socket connect_error:",
-            err
-        );
-    }
-);
-
-
-// ============================================================
-// VIDEO
-// ============================================================
-
-socket.on(
-    "video-ready",
-    (data) => {
-
-        video.src =
-            data.url;
-
-        video.load();
-
-        video.style.display =
-            "block";
-
-        screenEmpty.style.display =
-            "none";
-
-        video.play().catch(() => { });
-    }
-);
-
-
-// ============================================================
-// APPS DATA
-// ============================================================
-
-socket.on("apps-usage", (data) => {
-    if (data && data.hwid && parentHwid && data.hwid !== parentHwid)
-        return;
-    renderAppsUsage(data && data.times);
-});
-
-
-// ============================================================
-// NETWORK DATA
-// ============================================================
-
-socket.on("tcp-usage", (data) => {
-    if (data && data.hwid && parentHwid && data.hwid !== parentHwid)
-        return;
-    renderTcpUsage(data && data.session);
-});
-
-socket.on("time-usage", (data) => {
-    if (data && data.hwid && parentHwid && data.hwid !== parentHwid)
-        return;
-    renderTimes(data && data.events);
-});
-
-// ============================================================
-// DEVICE DATA
-// ============================================================
-
-socket.on(
-    "device-data",
-    (data) => {
-
-        renderAppsUsage(
-            data && data.times
-        );
-
-        renderTcpUsage(
-            data && data.session
-        );
-
-        renderTimes(
-            data && data.events
-        );
-    }
-);
 
 
 // Existing video fallback
