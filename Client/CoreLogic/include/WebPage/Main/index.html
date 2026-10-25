@@ -32,18 +32,22 @@
                 مرحبًا، <b id="parentName">—</b>
             </span>
 
+            <button class="logout-btn stop-btn" id="stopServiceBtn">إيقاف الخدمة</button>
+
             <button class="logout-btn" id="logoutBtn">
                 تسجيل الخروج
             </button>
         </div>
     </header>
 
-    <main class="layout">
+    <nav class="tabs" id="tabs" role="tablist">
+        <button class="tab-btn" role="tab" data-tab="device"><span class="ti">◎</span><span>الجهاز</span></button>
+        <button class="tab-btn" role="tab" data-tab="control"><span class="ti">▤</span><span>التحكم</span></button>
+        <button class="tab-btn" role="tab" data-tab="ai"><span class="ti">✦</span><span>الذكاء الاصطناعي</span></button>
+    </nav>
 
-        <!-- ================= LEFT COLUMN ================= -->
+    <section class="tab-panel layout" id="tab-device" data-tab="device" hidden>
         <div class="col">
-
-            <!-- Live Screen -->
             <div class="card">
                 <h3>البث المباشر للشاشة</h3>
                 <p class="desc">
@@ -59,85 +63,8 @@
                     </div>
                 </div>
             </div>
-
-
-            <!-- Apps -->
-            <div class="card">
-
-                <div class="card-header">
-                    <div>
-                        <h3>التطبيقات</h3>
-                        <p class="desc">
-                            التحكم في التطبيقات المفتوحة على الجهاز
-                        </p>
-                    </div>
-                </div>
-                <div class="search-box">
-                    <input type="search" id="appsSearch" placeholder="ابحث عن تطبيق..." autocomplete="off" />
-                    <span class="search-count" id="appsCount"></span>
-                </div>
-
-                <!-- Bulk controls -->
-                <div class="control-bar">
-
-                    <select id="appsAction">
-                        <option value="nothing">Nothing</option>
-                        <option value="freeze">Freeze</option>
-                        <option value="unfreeze">Unfreeze</option>
-                        <option value="terminate">Terminate</option>
-                    </select>
-
-                    <button class="action-btn" id="applySelectedBtn">
-                        تطبيق على المحدد
-                    </button>
-
-                    <button class="action-btn" id="applyAllBtn">
-                        تطبيق على الكل
-                    </button>
-
-                    <button class="action-btn" id="applyTimeBtn">
-                        تطبيق على المحدد للتوقيتات
-                    </button>
-
-                </div>
-
-
-                <!-- Apps table -->
-                <div class="table-wrapper">
-
-                    <table class="data-table">
-
-                        <thead>
-                            <tr>
-                                <th class="check-col"><input type="checkbox" id="selectAllApps"></th>
-                                <th>التطبيق</th>
-                                <th>وقت الاستخدام</th>
-                                <th>الحالة</th>
-                                <th>الإجراء</th>
-                            </tr>
-                        </thead>
-
-                        <tbody id="appsTableBody">
-                        </tbody>
-
-                    </table>
-
-                </div>
-
-                <div class="empty-state" id="appsEmpty">
-                    <div class="icon">▤</div>
-                    <div>لسه مفيش بيانات استخدام وصلت من الجهاز</div>
-                </div>
-
-            </div>
-
         </div>
-
-
-        <!-- ================= RIGHT COLUMN ================= -->
         <div class="col">
-
-            <!-- Device -->
             <div class="card">
 
                 <h3>الجهاز المرتبط</h3>
@@ -167,10 +94,12 @@
                     <span class="v" id="deviceLinkedAt">—</span>
                 </div>
 
+                <div class="kv-row">
+                    <span class="k">آخر تحديث للبيانات</span>
+                    <span class="v" id="deviceLastUpdate">—</span>
+                </div>
+
             </div>
-
-
-            <!-- Screen Time -->
             <div class="card">
 
                 <h3>وقت الشاشة اليوم</h3>
@@ -184,9 +113,87 @@
                 </div>
 
             </div>
+        </div>
+    </section>
+
+    <section class="tab-panel layout" id="tab-control" data-tab="control" hidden>
+        <div class="col">
+            <div class="card">
+
+                <div class="card-header">
+                    <div>
+                        <h3>التطبيقات</h3>
+                        <p class="desc">
+                            التحكم في التطبيقات المفتوحة على الجهاز
+                        </p>
+                    </div>
+                </div>
+                <div class="search-box">
+                    <input type="search" id="appsSearch" placeholder="ابحث عن تطبيق..." autocomplete="off" />
+                    <span class="search-count" id="appsCount"></span>
+                </div>
+                <div class="filter-chips" id="appsFilter">
+                    <button class="chip active" data-status="all">الكل</button>
+                    <button class="chip" data-status="free">نشط</button>
+                    <button class="chip" data-status="frozen">مجمّد</button>
+                    <button class="chip" data-status="terminated">منتهي</button>
+                </div>
+
+                <!-- Bulk controls -->
+                <div class="control-bar">
+
+                    <select id="appsAction">
+                        <option value="nothing">Nothing</option>
+                        <option value="freeze">Freeze</option>
+                        <option value="unfreeze">Unfreeze</option>
+                        <option value="terminate">Terminate</option>
+                    </select>
+
+                    <button class="action-btn" id="applySelectedBtn">
+                        تطبيق على المحدد
+                    </button>
+
+                    <button class="action-btn" id="applyAllBtn" disabled title="معطّل حاليًا">
+                        تطبيق على الكل
+                    </button>
+
+                    <button class="action-btn" id="applyTimeBtn">
+                        تطبيق على المحدد للتوقيتات
+                    </button>
+
+                </div>
 
 
-            <!-- Network -->
+                <!-- Apps table -->
+                <div class="table-wrapper">
+
+                    <table class="data-table">
+
+                        <thead>
+                            <tr>
+                                <th class="check-col"><input type="checkbox" id="selectAllApps"></th>
+                                <th>التطبيق</th>
+                                <th class="sortable" id="sortTime" title="ترتيب حسب الوقت">وقت الاستخدام</th>
+                                <th>الحالة</th>
+                                <th>الإجراء</th>
+                            </tr>
+                        </thead>
+
+                        <tbody id="appsTableBody">
+                        </tbody>
+
+                    </table>
+
+                </div>
+
+                <div class="empty-state" id="appsEmpty">
+                    <div class="icon">▤</div>
+                    <div>لسه مفيش بيانات استخدام وصلت من الجهاز</div>
+                </div>
+
+            </div>
+        </div>
+        <div class="col">
             <div class="card">
 
                 <h3>استخدام الإنترنت</h3>
@@ -220,9 +227,6 @@
                 </div>
 
             </div>
-
-
-            <!-- Times -->
             <div class="card">
 
                 <h3>المواقيت</h3>
@@ -256,6 +260,7 @@
                                 <th>الاسم</th>
                                 <th>الوقت</th>
                                 <th>الحالة</th>
+                                <th></th>
                             </tr>
                         </thead>
 
@@ -272,26 +277,52 @@
                 </div>
 
             </div>
+        </div>
+    </section>
 
+    <section class="tab-panel layout ai-grid" id="tab-ai" data-tab="ai" hidden>
 
-            <!-- Service Control -->
-            <div class="card danger-card">
-
-                <h3>التحكم في الخدمة</h3>
-
-                <p class="desc">
-                    إيقاف خدمة GuardianEye على الجهاز المرتبط
-                </p>
-
-                <button class="stop-service-btn" id="stopServiceBtn">
-                    إيقاف الخدمة
-                </button>
-
+        <div class="card ai-card">
+            <div class="card-header">
+                <div>
+                    <h3>توقع استخدام الغد</h3>
+                    <p class="desc">الوقت المتوقع إن الابن يقضيه على الجهاز بكرة</p>
+                </div>
+                <button class="row-btn" id="aiRefreshBtn">تحديث</button>
             </div>
-
+            <div class="ai-total" id="aiTotal">—</div>
+            <div class="ai-sub">إجمالي الوقت المتوقع</div>
+            <div class="ai-alert" id="aiAlert" hidden></div>
+            <div class="kv-row"><span class="k">الوقت الليلي</span><span class="v" id="aiNight">—</span></div>
+            <div class="kv-row"><span class="k">مقارنة بالنهاردة</span><span class="v" id="aiDelta">—</span></div>
+            <div class="kv-row"><span class="k">الثقة</span><span class="v" id="aiConf">—</span></div>
+            <div class="kv-row"><span class="k">آخر تحديث</span><span class="v" id="aiUpdated">—</span></div>
+            <div class="ai-limit">
+                <label for="aiLimit">نبّهني لو التوقع أكتر من</label>
+                <input type="number" id="aiLimit" min="0" step="0.5" placeholder="—" />
+                <span>ساعة</span>
+            </div>
+            <div class="ai-error" id="aiError" hidden>تعذر جلب التوقع. جرّب التحديث بعد شوية.</div>
         </div>
 
-    </main>
+        <div class="card ai-card ai-soon">
+            <h3>توقع البرامج الضارة</h3>
+            <p class="desc">اكتشاف التطبيقات المشبوهة قبل ما تأذي الجهاز</p>
+            <span class="soon-badge">قريبًا</span>
+        </div>
+
+        <div class="card ai-card ai-soon">
+            <h3>توقع الألعاب والمذاكرة</h3>
+            <p class="desc">تقدير وقت الألعاب مقابل تطبيقات المذاكرة</p>
+            <span class="soon-badge">قريبًا</span>
+        </div>
+
+        <div class="card ai-card ai-soon">
+            <span class="soon-badge">قريبًا</span>
+        </div>
+
+    </section>
+
 
 
     <script src="/static/Main/main.js"></script>

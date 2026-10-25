@@ -256,6 +256,8 @@ async function loadSession() {
 
         socket = new WSClient(buildSocketUrl());
 
+        if (!document.getElementById("tab-ai").hidden) loadAiPrediction();
+
         socket.emit("get-device-data", parentHwid);
 
         // ============================================================
@@ -519,9 +521,18 @@ function createAppRow(name) {
     return row;
 }
 
-function renderAppsUsage(apps) {
+function renderAppsUsage(apps, fromSort) {
+
+    if (!fromSort) markDataReceived();
 
     apps = Array.isArray(apps) ? apps.filter((a) => a && a.name) : [];
+
+    lastApps = apps;
+
+    if (sortDir) {
+        const dir = sortDir === "desc" ? -1 : 1;
+        apps = [...apps].sort((a, b) => dir * ((Number(a.time) || 0) - (Number(b.time) || 0)));
+    }
 
     const seen = new Set();
 
@@ -565,6 +576,8 @@ function renderAppsUsage(apps) {
 
     appsEmpty.style.display = appRows.size === 0 ? "" : "none";
 
+    updateTodayTotal(apps);
+
     applyAppsFilter();
 }
 
@@ -576,7 +589,8 @@ function applyAppsFilter() {
     let visible = 0;
 
     for (const [name, row] of appRows) {
-        const match = !term || name.toLowerCase().includes(term);
+        const match = (!term || name.toLowerCase().includes(term)) &&
+            (statusFilter === "all" || row.status === statusFilter);
         row.tr.hidden = !match;
         if (match) visible++;
     }
@@ -624,6 +638,7 @@ function markStatus(names, action) {
         const row = appRows.get(name);
         if (row) setRowStatus(row, status);
     });
+    applyAppsFilter();
 }
 
 // per-app buttons
@@ -635,7 +650,7 @@ appsTableBody.addEventListener("click", (event) => {
     const name = btn.closest("tr").dataset.name;
     const action = btn.dataset.action;
 
-    socket.emit("app-action", { app: name, action });
+    send("app-action", { app: name, action }, "تم إرسال الأمر");
     markStatus([name], action);
 });
 
@@ -647,11 +662,12 @@ applySelectedBtn.addEventListener("click", () => {
     const apps = getVisibleRows().filter(([, row]) => row.checkbox.checked).map(([name]) => name);
 
     if (apps.length === 0) {
-        alert("اختار تطبيق واحد على الأقل.");
+        toast("اختار تطبيق واحد على الأقل.", "error");
         return;
     }
 
-    socket.emit("apps-action", { action, apps });
+    if (action === "nothing") { toast("اختار إجراء الأول.", "error"); return; }
+    send("apps-action", { action, apps }, "تم إرسال الأمر");
     markStatus(apps, action);
 });
 
@@ -661,11 +677,11 @@ applyTimeBtn.addEventListener("click", () => {
     const apps = getVisibleRows().filter(([, row]) => row.checkbox.checked).map(([name]) => name);
 
     if (apps.length === 0) {
-        alert("اختار تطبيق واحد على الأقل.");
+        toast("اختار تطبيق واحد على الأقل.", "error");
         return;
     }
 
-    socket.emit("time-action", { action, apps });
+    send("time-action", { action, apps }, "تم إرسال الأمر");
 });
 
 // all apps
@@ -684,6 +700,8 @@ applyAllBtn.addEventListener("click", () => {
 // ============================================================
 
 function renderTcpUsage(sessions) {
+
+    markDataReceived();
 
     sessions = Array.isArray(sessions)
         ? sessions.filter(
@@ -739,9 +757,13 @@ function renderTcpUsage(sessions) {
 
 function renderTimes(times) {
 
+    markDataReceived();
+
     times = Array.isArray(times)
         ? times.filter(Boolean)
         : [];
+
+    currentTimes = times;
 
 
     if (times.length === 0) {
@@ -757,16 +779,15 @@ function renderTimes(times) {
 
 
     timeTableBody.innerHTML =
-        times.map((time) => {
+        times.map((time, idx) => {
 
             const name =
                 escapeHtml(time.name || "—");
 
-            let hour = String(Number(time.hours) || 0).padStart(2, "0");
+            const h24 = Number(time.hours) || 0;
             const minutes = String(Number(time.mins) || 0).padStart(2, "0");
-            const period = hour > 12 ? "PM" : "AM";
-            if (hour > 12)
-                hour -= 12;
+            const period = h24 >= 12 ? "PM" : "AM";
+            const hour = String(h24 % 12 || 12).padStart(2, "0");
 
             return `<tr>
                         <td>
@@ -784,63 +805,15 @@ function renderTimes(times) {
                             </span>
 
                         </td>
+
+                        <td>
+                            <button class="row-btn terminate" data-del-time="${idx}">حذف</button>
+                        </td>
                     </tr>`;
 
         }).join("");
 }
 
-
-// ============================================================
-// APP SELECTION
-// ============================================================
-
-selectAllApps.addEventListener(
-    "change",
-    () => {
-
-        const checkboxes =
-            document.querySelectorAll(
-                ".app-checkbox"
-            );
-
-
-        checkboxes.forEach(
-            (checkbox) => {
-                checkbox.checked =
-                    selectAllApps.checked;
-            }
-        );
-    }
-);
-
-
-// Keep "select all" state updated
-appsTableBody.addEventListener(
-    "change",
-    (event) => {
-
-        if (
-            !event.target.classList.contains(
-                "app-checkbox"
-            )
-        ) {
-            return;
-        }
-
-
-        const checkboxes =
-            [...document.querySelectorAll(
-                ".app-checkbox"
-            )];
-
-
-        selectAllApps.checked =
-            checkboxes.length > 0 &&
-            checkboxes.every(
-                (checkbox) => checkbox.checked
-            );
-    }
-);
 
 // ============================================================
 // INDIVIDUAL APP ACTION
@@ -897,22 +870,22 @@ addTimeBtn.addEventListener(
         const period = timePeriod.value;
 
         if (!name) {
-            alert("اكتب اسم للوقت.");
+            toast("اكتب اسم للوقت.", "error");
             return;
         }
 
 
         if (!Number.isInteger(hour) || hour < 1 || hour > 12) {
-            alert("الساعة لازم تكون من 1 إلى 12.");
+            toast("الساعة لازم تكون من 1 إلى 12.", "error");
             return;
         }
         if (!Number.isInteger(minutes) || minutes < 0 || minutes > 59) {
-            alert("الدقائق لازم تكون من 0 إلى 59.");
+            toast("الدقائق لازم تكون من 0 إلى 59.", "error");
             return;
         }
         if (hour == 12 && period == "AM")
             hour = 0;
-        socket.emit("add-time", { name, hour, minutes, period });
+        send("add-time", { name, hour, minutes, period }, "تم إرسال الوقت");
 
 
         timeName.value = "";
@@ -941,12 +914,7 @@ stopServiceBtn.addEventListener(
         }
 
 
-        socket.emit(
-            "stop-service",
-            {
-                hwid: parentHwid
-            }
-        );
+        send("stop-service", { hwid: parentHwid }, "تم إرسال أمر إيقاف الخدمة");
     }
 );
 
@@ -979,6 +947,280 @@ logoutBtn.addEventListener(
 
 // Existing video fallback
 //video.src = "/output.mp4";
+
+
+
+
+// ============================================================
+// TOAST + SEND (feedback for actions)
+// ============================================================
+
+function toast(msg, type = "ok") {
+
+    let box = document.getElementById("toasts");
+
+    if (!box) {
+        box = document.createElement("div");
+        box.id = "toasts";
+        document.body.appendChild(box);
+    }
+
+    const t = document.createElement("div");
+    t.className = "toast " + type;
+    t.textContent = msg;
+    box.appendChild(t);
+
+    setTimeout(() => t.remove(), 3200);
+}
+
+function send(event, data, okMsg) {
+
+    if (!socket) {
+        toast("لسه مفيش اتصال بالسيرفر.", "error");
+        return;
+    }
+
+    const online = socket.ws && socket.ws.readyState === WebSocket.OPEN;
+
+    socket.emit(event, data);
+
+    if (online) {
+        toast(okMsg);
+    } else {
+        toast("مفيش اتصال بالسيرفر. الأمر هيتبعت أول ما الاتصال يرجع.", "error");
+    }
+}
+
+
+// ============================================================
+// LAST DATA UPDATE
+// ============================================================
+
+const deviceLastUpdate = document.getElementById("deviceLastUpdate");
+let lastDataAt = null;
+
+function markDataReceived() {
+    lastDataAt = Date.now();
+    renderLastUpdate();
+}
+
+function renderLastUpdate() {
+
+    if (!lastDataAt) return;
+
+    const s = Math.floor((Date.now() - lastDataAt) / 1000);
+
+    deviceLastUpdate.textContent =
+        s < 5 ? "الآن"
+            : s < 60 ? `منذ ${s} ث`
+                : s < 3600 ? `منذ ${Math.floor(s / 60)} د`
+                    : `منذ ${Math.floor(s / 3600)} س`;
+
+    deviceLastUpdate.classList.toggle("stale", s > 120);
+}
+
+setInterval(renderLastUpdate, 5000);
+
+
+// ============================================================
+// APPS: SORT + STATUS FILTER
+// ============================================================
+
+let lastApps = [];
+let sortDir = null;          // null (server order) -> "desc" -> "asc"
+let statusFilter = "all";
+
+const sortTime = document.getElementById("sortTime");
+const appsFilter = document.getElementById("appsFilter");
+
+sortTime.addEventListener("click", () => {
+    sortDir = sortDir === null ? "desc" : sortDir === "desc" ? "asc" : null;
+    sortTime.dataset.sort = sortDir || "";
+    renderAppsUsage(lastApps, true);
+});
+
+appsFilter.addEventListener("click", (event) => {
+
+    const chip = event.target.closest(".chip");
+    if (!chip) return;
+
+    statusFilter = chip.dataset.status;
+
+    appsFilter.querySelectorAll(".chip").forEach((c) => {
+        c.classList.toggle("active", c === chip);
+    });
+
+    applyAppsFilter();
+});
+
+
+// ============================================================
+// TIMES: DELETE
+// ============================================================
+
+let currentTimes = [];
+
+timeTableBody.addEventListener("click", (event) => {
+
+    const btn = event.target.closest("[data-del-time]");
+    if (!btn) return;
+
+    const t = currentTimes[Number(btn.dataset.delTime)];
+    if (!t) return;
+
+    if (!confirm(`حذف الوقت "${t.name || "—"}"؟`)) return;
+
+    send("delete-time", {
+        name: t.name,
+        hour: Number(t.hours) || 0,
+        minutes: Number(t.mins) || 0
+    }, "تم إرسال طلب الحذف");
+});
+
+
+// ============================================================
+// AI: TOMORROW PREDICTION
+// ============================================================
+
+// TEMP endpoint - change here when the final name is decided
+const AI_PREDICT_PATH = "/api/ai/predictTime";
+
+const screenTimeValue = document.getElementById("screenTimeValue");
+const aiRefreshBtn = document.getElementById("aiRefreshBtn");
+const aiTotal = document.getElementById("aiTotal");
+const aiNight = document.getElementById("aiNight");
+const aiDelta = document.getElementById("aiDelta");
+const aiConf = document.getElementById("aiConf");
+const aiUpdated = document.getElementById("aiUpdated");
+const aiAlert = document.getElementById("aiAlert");
+const aiError = document.getElementById("aiError");
+const aiLimit = document.getElementById("aiLimit");
+
+let aiData = null;
+let aiLoaded = false;
+let aiLoading = false;
+let todayTotalSeconds = 0;
+
+try { aiLimit.value = localStorage.getItem("aiLimit") || ""; } catch { }
+
+function fmtMinutes(min) {
+    min = Math.max(0, Math.round(Number(min) || 0));
+    const h = Math.floor(min / 60);
+    const m = min % 60;
+    return h ? `${h} س ${m} د` : `${m} د`;
+}
+
+function updateTodayTotal(apps) {
+    todayTotalSeconds = apps.reduce((sum, a) => sum + (Number(a.time) || 0), 0);
+    screenTimeValue.textContent = formatDuration(todayTotalSeconds);
+    if (aiData) renderAi();
+}
+
+async function loadAiPrediction() {
+
+    if (!parentHwid || aiLoading) return;
+
+    aiLoading = true;
+    aiRefreshBtn.disabled = true;
+    aiError.hidden = true;
+
+    try {
+        const res = await fetch(
+            `${url}${AI_PREDICT_PATH}?hwid=${encodeURIComponent(parentHwid)}`,
+            { headers: { Authorization: `Bearer ${token}` } }
+        );
+        if (!res.ok) throw new Error("HTTP " + res.status);
+
+        const d = await res.json();
+
+        aiData = {
+            total: Number(d.total ?? d.totalMinutes) || 0,   // minutes
+            night: Number(d.night ?? d.nightMinutes) || 0,   // minutes
+            confidence: d.confidence,                        // 0-1 or 0-100, optional
+            updatedAt: d.updatedAt ? new Date(d.updatedAt) : new Date(),
+        };
+        aiLoaded = true;
+        renderAi();
+
+    } catch (err) {
+        console.error("AI prediction failed:", err);
+        aiError.hidden = false;
+    } finally {
+        aiLoading = false;
+        aiRefreshBtn.disabled = false;
+    }
+}
+
+function renderAi() {
+
+    if (!aiData) return;
+
+    aiTotal.textContent = fmtMinutes(aiData.total);
+    aiNight.textContent = fmtMinutes(aiData.night);
+
+    const todayMin = todayTotalSeconds / 60;
+    if (todayMin > 0) {
+        const diff = Math.round(aiData.total - todayMin);
+        aiDelta.textContent = diff === 0 ? "نفس النهاردة"
+            : `${diff > 0 ? "↑ أكتر" : "↓ أقل"} بـ ${fmtMinutes(Math.abs(diff))}`;
+    } else {
+        aiDelta.textContent = "—";
+    }
+
+    if (aiData.confidence === undefined || aiData.confidence === null) {
+        aiConf.textContent = "—";
+    } else {
+        let c = Number(aiData.confidence);
+        if (c <= 1) c *= 100;
+        aiConf.textContent = `${Math.round(c)}%`;
+    }
+
+    aiUpdated.textContent = aiData.updatedAt.toLocaleString("ar-EG");
+
+    const limitH = Number(aiLimit.value);
+    const over = limitH > 0 && aiData.total / 60 > limitH;
+    aiAlert.hidden = !over;
+    if (over) aiAlert.textContent = `التوقع أعلى من الحد اللي حددته (${limitH} ساعة).`;
+}
+
+aiRefreshBtn.addEventListener("click", loadAiPrediction);
+
+aiLimit.addEventListener("input", () => {
+    try { localStorage.setItem("aiLimit", aiLimit.value); } catch { }
+    renderAi();
+});
+
+
+// ============================================================
+// TABS
+// ============================================================
+
+const tabBtns = [...document.querySelectorAll(".tab-btn")];
+const tabPanels = [...document.querySelectorAll(".tab-panel")];
+
+function showTab(id) {
+
+    if (!tabPanels.some((p) => p.dataset.tab === id)) id = "device";
+
+    tabPanels.forEach((p) => { p.hidden = p.dataset.tab !== id; });
+    tabBtns.forEach((b) => {
+        const on = b.dataset.tab === id;
+        b.classList.toggle("active", on);
+        b.setAttribute("aria-selected", on);
+    });
+
+    try { localStorage.setItem("activeTab", id); } catch { }
+    if (location.hash.slice(1) !== id) history.replaceState(null, "", "#" + id);
+
+    if (id === "ai" && !aiLoaded) loadAiPrediction();
+}
+
+tabBtns.forEach((b) => b.addEventListener("click", () => showTab(b.dataset.tab)));
+window.addEventListener("hashchange", () => showTab(location.hash.slice(1)));
+
+let savedTab = null;
+try { savedTab = localStorage.getItem("activeTab"); } catch { }
+showTab(location.hash.slice(1) || savedTab || "device");
 
 
 loadSession();
